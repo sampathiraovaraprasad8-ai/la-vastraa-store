@@ -18,6 +18,7 @@
     "typecheck": "npm run typecheck --workspace=client && npm run typecheck --workspace=server",
     "prisma:generate": "npm run prisma:generate --workspace=server",
     "prisma:migrate": "npm run prisma:migrate --workspace=server",
+    "prisma:deploy": "npm run prisma:deploy --workspace=server",
     "db:seed": "npm run db:seed --workspace=server",
     "preview": "npm run preview --workspace=client"
   }
