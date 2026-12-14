@@ -1,0 +1,37 @@
+# Render Blueprint for LA VASTRAA (Single-Origin Full-Stack Storefront + API + PostgreSQL)
+# Review environment variables in the Render Dashboard before going live.
+databases:
+  - name: la-vastraa-db
+    databaseName: lavastraa
+    user: lavastraa_user
+    plan: free
+
+services:
+  - type: web
+    name: la-vastraa-store
+    runtime: node
+    plan: free
+    buildCommand: npm ci --include=dev && npm run prisma:generate && npm run build
+    startCommand: npm run prisma:deploy && npm run start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: la-vastraa-db
+          property: connectionString
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: CLIENT_URL
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: GOOGLE_CALLBACK_URL
+        sync: false
+      - key: ADMIN_EMAILS
+        sync: false
+      - key: VITE_HERO_FRAMES_MANIFEST
+        value: /frames/maroon-lotus-saree/manifest.json

@@ -1,0 +1,233 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  CUSTOMER
+  ADMIN
+}
+
+enum OrderStatus {
+  PLACED
+  CONFIRMED
+  PROCESSING
+  DISPATCHED
+  DELIVERED
+  CANCELLED
+}
+
+enum PaymentMethod {
+  COD
+  BANK_UPI_TRANSFER
+}
+
+enum PaymentStatus {
+  PENDING_COD
+  AWAITING_VERIFICATION
+  VERIFIED
+  REJECTED
+  PAID
+}
+
+model User {
+  id        String   @id @default(cuid())
+  googleId  String?  @unique
+  email     String   @unique
+  name      String
+  phone     String?
+  avatarUrl String?
+  role      Role     @default(CUSTOMER)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  addresses      Address[]
+  cartItems      CartItem[]
+  wishlistItems  WishlistItem[]
+  orders         Order[]        @relation("CustomerOrders")
+  verifiedOrders Order[]        @relation("AdminVerifiedOrders")
+}
+
+model Session {
+  sid    String   @id @db.VarChar
+  sess   Json     @db.Json
+  expire DateTime @db.Timestamp(6)
+
+  @@index([expire], map: "IDX_session_expire")
+  @@map("session")
+}
+
+model Address {
+  id         String   @id @default(cuid())
+  userId     String
+  fullName   String
+  phone      String
+  line1      String
+  line2      String?
+  city       String
+  state      String
+  postalCode String
+  isDefault  Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Category {
+  id          String    @id @default(cuid())
+  name        String
+  slug        String    @unique
+  description String?
+  imageUrl    String?
+  sortOrder   Int       @default(0)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  products    Product[]
+}
+
+model Product {
+  id               String   @id @default(cuid())
+  title            String
+  slug             String   @unique
+  subtitle         String   @default("HANDWOVEN SILK")
+  description      String
+  fabric           String
+  weave            String
+  careInstructions String
+  blouseDetails    String
+  colorName        String
+  colorHex         String
+  priceInr         Int
+  stockCount       Int      @default(0)
+  isPublished      Boolean  @default(true)
+  isFeatured       Boolean  @default(false)
+  isBestseller     Boolean  @default(false)
+  isNewArrival     Boolean  @default(false)
+  categoryId       String
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  category      Category       @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  images        ProductImage[]
+  cartItems     CartItem[]
+  wishlistItems WishlistItem[]
+  orderItems    OrderItem[]
+
+  @@index([categoryId])
+  @@index([isPublished, isBestseller])
+  @@index([isPublished, isNewArrival])
+}
+
+model ProductImage {
+  id        String  @id @default(cuid())
+  productId String
+  url       String
+  altText   String
+  sortOrder Int     @default(0)
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId])
+}
+
+model CartItem {
+  id           String   @id @default(cuid())
+  userId       String
+  productId    String
+  quantity     Int      @default(1)
+  blouseOption String   @default("Unstitched Blouse Piece")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, productId, blouseOption])
+  @@index([userId])
+}
+
+model WishlistItem {
+  id        String   @id @default(cuid())
+  userId    String
+  productId String
+  createdAt DateTime @default(now())
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, productId])
+  @@index([userId])
+}
+
+model Order {
+  id                  String        @id @default(cuid())
+  orderNumber         String        @unique
+  userId              String
+  contactEmail        String
+  status              OrderStatus   @default(PLACED)
+  paymentMethod       PaymentMethod
+  paymentStatus       PaymentStatus
+  paymentReference    String?
+  paymentNotes        String?
+  verifiedByAdminId   String?
+  verifiedAt          DateTime?
+  subtotalInr         Int
+  discountInr         Int           @default(0)
+  shippingInr         Int           @default(0)
+  taxInr              Int           @default(0)
+  totalInr            Int
+  promoCode           String?
+  shippingAddressJson Json
+  trackingCarrier     String?
+  trackingNumber      String?
+  estimatedDelivery   String?
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+
+  user            User        @relation("CustomerOrders", fields: [userId], references: [id], onDelete: Restrict)
+  verifiedByAdmin User?       @relation("AdminVerifiedOrders", fields: [verifiedByAdminId], references: [id], onDelete: SetNull)
+  items           OrderItem[]
+
+  @@index([userId, createdAt])
+  @@index([status, paymentStatus])
+}
+
+model OrderItem {
+  id            String @id @default(cuid())
+  orderId       String
+  productId     String
+  titleSnapshot String
+  colorSnapshot String
+  imageSnapshot String
+  unitPriceInr  Int
+  quantity      Int
+  blouseOption  String
+
+  order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  @@index([orderId])
+}
+
+model PromoCode {
+  id              String   @id @default(cuid())
+  code            String   @unique
+  discountPercent Int
+  minOrderInr     Int      @default(0)
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+}
+
+model NewsletterSubscriber {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  createdAt DateTime @default(now())
+}

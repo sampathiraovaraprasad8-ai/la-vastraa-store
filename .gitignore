@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+client/node_modules/
+server/node_modules/
+
+# Build outputs & TypeScript caches
+dist/
+client/dist/
+server/dist/
+*.tsbuildinfo
+
+# Environment variables & secrets (NEVER commit)
+.env
+.env.*
+!.env.example
+server/.env
+client/.env
+
+# Runtime uploads & logs
+server/uploads/*
+!server/uploads/.gitkeep
+*.log
+npm-debug.log*
+
+# OS, editor & temporary sample folders
+.DS_Store
+Thumbs.db
+.vscode/
+saree frames/

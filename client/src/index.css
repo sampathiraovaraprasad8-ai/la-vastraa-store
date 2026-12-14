@@ -1,0 +1,354 @@
+@import "tailwindcss";
+
+@theme {
+  --color-maroon: #4a1420;
+  --color-maroon-hover: #6a2c3a;
+  --color-gold: #a9844c;
+  --color-ivory: #fbf8f1;
+  --color-ivory-page: #fbf9f4;
+  --color-ivory-soft: #f7f2e8;
+  --color-beige: #e9decd;
+  --color-beige-surface: #f3ede2;
+  --color-admin-canvas: #f6f3ee;
+  --color-champagne-studio: #eae0cf;
+  --color-ink: #2e2220;
+  --color-muted: #766963;
+  --color-hairline: #dcd1c3;
+  --color-sage: #476b53;
+
+  --font-serif: "Cormorant Garamond", Georgia, serif;
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+@layer base {
+  html {
+    background-color: var(--color-ivory-page);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+
+  body {
+    margin: 0;
+    overflow-x: clip;
+  }
+}
+
+.vasanthi-eyebrow {
+  font-family: var(--font-sans);
+  font-size: 0.625rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--color-gold);
+}
+
+.vasanthi-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--color-maroon);
+  color: #ffffff;
+  font-family: var(--font-sans);
+  font-size: 0.625rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  height: 52px;
+  padding-inline: 2rem;
+  transition:
+    background-color 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms ease;
+}
+
+.vasanthi-btn-primary:hover {
+  background-color: var(--color-maroon-hover);
+}
+
+.vasanthi-btn-primary:active {
+  transform: scale(0.985);
+}
+
+.vasanthi-btn-outline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--color-ivory);
+  color: var(--color-maroon);
+  border: 1px solid var(--color-maroon);
+  font-family: var(--font-sans);
+  font-size: 0.625rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  height: 52px;
+  padding-inline: 2rem;
+  transition:
+    background-color 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.vasanthi-btn-outline:hover {
+  background-color: var(--color-maroon);
+  color: var(--color-ivory);
+}
+
+.vasanthi-btn-outline:active {
+  transform: scale(0.985);
+}
+
+@keyframes vasanthi-rule-in {
+  from {
+    opacity: 0;
+    transform: scaleX(0);
+  }
+  to {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+
+@keyframes vasanthi-fade-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes vasanthi-line-reveal {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 100%, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-reveal-root[data-visible="true"] .hero-anim-rule {
+    transform-origin: left center;
+    animation: vasanthi-rule-in 650ms cubic-bezier(0.22, 1, 0.36, 1) 60ms both;
+  }
+
+  .hero-reveal-root[data-visible="true"] .hero-anim-eyebrow {
+    animation: vasanthi-fade-up 650ms cubic-bezier(0.22, 1, 0.36, 1) 140ms both;
+  }
+
+  .hero-reveal-root[data-visible="true"] .hero-anim-line-1 {
+    animation: vasanthi-line-reveal 780ms cubic-bezier(0.22, 1, 0.36, 1) 240ms both;
+  }
+
+  .hero-reveal-root[data-visible="true"] .hero-anim-line-2 {
+    animation: vasanthi-line-reveal 780ms cubic-bezier(0.22, 1, 0.36, 1) 380ms both;
+  }
+
+  .hero-reveal-root[data-visible="true"] .hero-anim-desc {
+    animation: vasanthi-fade-up 680ms cubic-bezier(0.22, 1, 0.36, 1) 520ms both;
+  }
+
+  .hero-reveal-root[data-visible="true"] .hero-anim-cta {
+    animation: vasanthi-fade-up 650ms cubic-bezier(0.22, 1, 0.36, 1) 640ms both;
+  }
+
+  .hero-reveal-root[data-visible="true"] .hero-anim-link {
+    animation: vasanthi-fade-up 620ms cubic-bezier(0.22, 1, 0.36, 1) 760ms both;
+  }
+
+  .hero-reveal-root[data-visible="true"] .hero-anim-hud {
+    animation: vasanthi-fade-up 650ms cubic-bezier(0.22, 1, 0.36, 1) 860ms both;
+  }
+
+  /* Route fade transition: uses opacity only so position:sticky inside Hero never breaks */
+  @keyframes vasanthi-page-fade {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  .vasanthi-page-enter {
+    animation: vasanthi-page-fade 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  /* Tab / panel / gallery image swap transition */
+  .vasanthi-panel-enter {
+    animation: vasanthi-fade-up 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  /* Scroll-triggered editorial section reveal */
+  .vasanthi-reveal {
+    transition:
+      opacity 720ms cubic-bezier(0.22, 1, 0.36, 1),
+      transform 720ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .vasanthi-reveal[data-reveal="hidden"] {
+    opacity: 0;
+    transform: translate3d(0, 22px, 0);
+  }
+
+  .vasanthi-reveal[data-reveal="visible"] {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+
+  /* Progressive scroll-driven gentle image settle on modern browsers */
+  @supports ((animation-timeline: view()) and (animation-range: entry)) {
+    @keyframes vasanthi-media-glide {
+      from {
+        transform: scale(1.045);
+      }
+      to {
+        transform: scale(1);
+      }
+    }
+
+    .vasanthi-scroll-media {
+      animation: vasanthi-media-glide auto linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 100%;
+    }
+  }
+}
+
+/* Registered backdrop progress for scroll-snap mobile navigation drawer */
+@property --drawer-backdrop {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+.la-drawer {
+  --drawer-width: min(21rem, 84dvw, 100dvw - 24px);
+  --drawer-backdrop: 0;
+  inset: 0;
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: visible;
+}
+
+.la-drawer::backdrop {
+  background: rgba(46, 34, 32, 0.72);
+  backdrop-filter: blur(4px);
+  opacity: var(--drawer-backdrop);
+}
+
+.la-drawer-scroller {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--drawer-width) 100%;
+  overflow-x: scroll;
+  overscroll-behavior: none;
+  scrollbar-width: none;
+  scroll-snap-type: x mandatory;
+}
+
+.la-drawer-scroller::-webkit-scrollbar,
+.la-drawer-sheet::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .la-drawer-scroller {
+    scroll-behavior: smooth;
+  }
+}
+
+.la-drawer-scroller::after {
+  content: '';
+  scroll-snap-align: end;
+  scroll-initial-target: nearest;
+}
+
+.la-drawer-sheet {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  height: 100svh;
+  overflow-y: auto;
+  scroll-snap-align: start;
+  scrollbar-width: none;
+}
+
+@supports (animation-timeline: scroll()) {
+  .la-drawer {
+    timeline-scope: --la-drawer-fade;
+    animation: la-fade-drawer-backdrop linear both;
+    animation-timeline: --la-drawer-fade;
+  }
+
+  .la-drawer-scroller {
+    scroll-timeline: --la-drawer-fade x;
+  }
+
+  @keyframes la-fade-drawer-backdrop {
+    from {
+      --drawer-backdrop: 1;
+    }
+    to {
+      --drawer-backdrop: 0;
+    }
+  }
+}
+
+/* Hamburger to Close morph & staggered mobile drawer item reveal */
+.la-hamburger-line {
+  transform-origin: center;
+  transition:
+    transform 340ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 220ms ease,
+    width 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .la-drawer-item {
+    opacity: 0;
+    transform: translate3d(-14px, 0, 0);
+    transition:
+      opacity 380ms cubic-bezier(0.22, 1, 0.36, 1),
+      transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .la-drawer[data-open='true'] .la-drawer-item {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+
+  @keyframes la-badge-pop {
+    0% {
+      transform: scale(0.75);
+    }
+    65% {
+      transform: scale(1.14);
+    }
+    100% {
+      transform: scale(1);
+    }
+  }
+
+  .la-badge-pop {
+    animation: la-badge-pop 340ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
