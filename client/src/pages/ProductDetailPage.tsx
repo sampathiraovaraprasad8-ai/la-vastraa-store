@@ -1,12 +1,25 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Heart } from 'lucide-react';
+import { Box, Heart, Image as ImageIcon, MessageCircle } from 'lucide-react';
 import { ProductCard } from '../components/product/ProductCard';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
+import { trackEvent } from '../lib/analytics';
 import { apiFetch } from '../lib/api';
 import { formatInr } from '../lib/format';
 import { Product } from '../types/store';
+
+const Saree3DViewer = lazy(() =>
+  import('../components/product/Saree3DViewer').then((m) => ({
+    default: m.Saree3DViewer,
+  })),
+);
+
+const WHATSAPP_INQUIRY_REASONS = [
+  'Bridal styling advice',
+  'Custom blouse sizing',
+  'Dispatch & availability',
+];
 
 interface ProductDetailResponse {
   product: Product;
@@ -27,6 +40,10 @@ export function ProductDetailPage() {
   const [product, setProduct] = useState<Product | null>(null);
   const [related, setRelated] = useState<Product[]>([]);
   const [activeImageIdx, setActiveImageIdx] = useState(0);
+  const [mediaView, setMediaView] = useState<'gallery' | '3d'>('gallery');
+  const [whatsappReason, setWhatsappReason] = useState(
+    WHATSAPP_INQUIRY_REASONS[0],
+  );
   const [blouseOption, setBlouseOption] = useState(BLOUSE_OPTIONS[0]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -46,6 +63,11 @@ export function ProductDetailPage() {
         if (!active) return;
         setProduct(res.product);
         setRelated(res.related);
+        trackEvent({
+          eventType: 'product_view',
+          productId: res.product.id,
+          metadata: { slug: res.product.slug },
+        });
       })
       .catch((err: unknown) => {
         if (active) {
@@ -159,51 +181,108 @@ export function ProductDetailPage() {
         </p>
 
         <div className="mt-8 grid grid-cols-1 gap-10 lg:grid-cols-[1.25fr_0.9fr] lg:gap-14">
-          {/* Asymmetric 3-Image Gallery (Figma 03 Product details) */}
+          {/* Asymmetric Studio Gallery + Modular 3D Drape Studio Toggle */}
           <div>
-            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-[2fr_1fr]">
-              <div className="aspect-[500/680] overflow-hidden bg-beige-surface">
-                <img
-                  key={primaryImage.id}
-                  src={primaryImage.url}
-                  alt={primaryImage.altText}
-                  fetchPriority="high"
-                  className="vasanthi-panel-enter size-full object-cover object-top"
-                />
+            <div className="mb-3.5 flex items-center justify-between gap-2">
+              <div className="inline-flex border border-hairline bg-ivory p-0.5">
+                <button
+                  type="button"
+                  aria-pressed={mediaView === 'gallery'}
+                  onClick={() => setMediaView('gallery')}
+                  className={`inline-flex cursor-pointer items-center gap-1.5 px-3 py-1.5 text-[10px] font-semibold tracking-[0.14em] uppercase transition-colors ${
+                    mediaView === 'gallery'
+                      ? 'bg-maroon text-ivory'
+                      : 'text-ink hover:text-maroon'
+                  }`}
+                >
+                  <ImageIcon size={13} />
+                  Studio Photos
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={mediaView === '3d'}
+                  onClick={() => setMediaView('3d')}
+                  className={`inline-flex cursor-pointer items-center gap-1.5 px-3 py-1.5 text-[10px] font-semibold tracking-[0.14em] uppercase transition-colors ${
+                    mediaView === '3d'
+                      ? 'bg-maroon text-ivory'
+                      : 'text-ink hover:text-maroon'
+                  }`}
+                >
+                  <Box size={13} />
+                  3D Drape Studio
+                </button>
               </div>
-              {secondaryImages.length > 0 && (
-                <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-1">
-                  {secondaryImages.slice(0, 2).map((img) => {
-                    const origIdx = images.findIndex((i) => i.id === img.id);
-                    return (
-                      <button
-                        key={img.id}
-                        type="button"
-                        onClick={() => setActiveImageIdx(origIdx)}
-                        className="aspect-[246/335] cursor-pointer overflow-hidden bg-beige-surface text-left transition-opacity hover:opacity-85"
-                      >
-                        <img
-                          src={img.url}
-                          alt={img.altText}
-                          className="size-full object-cover object-top"
-                        />
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
+              <span className="text-[10px] tracking-[0.16em] text-muted uppercase">
+                {mediaView === 'gallery'
+                  ? `${String(activeImageIdx + 1).padStart(2, '0')} / ${String(images.length).padStart(2, '0')}`
+                  : `${(product.shaderPreset ?? 'silk').toUpperCase()} 3D`}
+              </span>
             </div>
-            <p className="mt-4 text-[10px] tracking-[0.2em] text-muted">
-              {String(activeImageIdx + 1).padStart(2, '0')} /{' '}
-              {String(images.length).padStart(2, '0')}
-            </p>
+
+            {mediaView === '3d' ? (
+              <Suspense
+                fallback={
+                  <div className="flex aspect-[500/580] items-center justify-center border border-hairline bg-beige-surface">
+                    <p className="vasanthi-eyebrow">PREPARING 3D DRAPE…</p>
+                  </div>
+                }
+              >
+                <Saree3DViewer
+                  productId={product.id}
+                  productTitle={product.title}
+                  colorHex={product.colorHex}
+                  textureUrl={primaryImage.url}
+                  shaderPreset={product.shaderPreset}
+                />
+              </Suspense>
+            ) : (
+              <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-[2fr_1fr]">
+                <div className="aspect-[500/680] overflow-hidden bg-beige-surface">
+                  <img
+                    key={primaryImage.id}
+                    src={primaryImage.url}
+                    alt={primaryImage.altText}
+                    fetchPriority="high"
+                    className="vasanthi-panel-enter size-full object-cover object-top"
+                  />
+                </div>
+                {secondaryImages.length > 0 && (
+                  <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-1">
+                    {secondaryImages.slice(0, 2).map((img) => {
+                      const origIdx = images.findIndex((i) => i.id === img.id);
+                      return (
+                        <button
+                          key={img.id}
+                          type="button"
+                          onClick={() => setActiveImageIdx(origIdx)}
+                          className="aspect-[246/335] cursor-pointer overflow-hidden bg-beige-surface text-left transition-opacity hover:opacity-85"
+                        >
+                          <img
+                            src={img.url}
+                            alt={img.altText}
+                            className="size-full object-cover object-top"
+                          />
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Product Details Column */}
           <div>
-            <p className="vasanthi-eyebrow">
-              {product.category?.name ?? 'THE HEIRLOOM EDIT'}
-            </p>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <p className="vasanthi-eyebrow">
+                {product.category?.name ?? 'THE HEIRLOOM EDIT'}
+              </p>
+              {product.badge && (
+                <span className="border border-gold/60 bg-beige-surface px-2.5 py-0.5 text-[9px] font-semibold tracking-[0.16em] text-maroon uppercase">
+                  {product.badge}
+                </span>
+              )}
+            </div>
             <h1 className="mt-2 font-serif text-[38px] font-normal leading-tight text-ink md:text-[48px]">
               {product.title}
             </h1>
@@ -230,6 +309,18 @@ export function ProductDetailPage() {
                   style={{ backgroundColor: product.colorHex }}
                 />
               </div>
+              {product.occasionTags && product.occasionTags.length > 0 && (
+                <div className="mt-4 flex flex-wrap gap-1.5">
+                  {product.occasionTags.map((tag) => (
+                    <span
+                      key={tag}
+                      className="border border-hairline bg-white px-2.5 py-0.5 text-[10px] tracking-[0.08em] text-muted"
+                    >
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+              )}
             </div>
 
             {/* Blouse Option */}
@@ -318,6 +409,49 @@ export function ProductDetailPage() {
             <div className="mt-5 space-y-1 text-[12px] text-muted">
               <p>✦ Complimentary shipping above ₹15,000</p>
               <p>✦ Cash on Delivery &amp; verified Bank/UPI checkout</p>
+            </div>
+
+            {/* Pure-JS Vizag Boutique WhatsApp Concierge Inquiry */}
+            <div className="mt-6 border border-hairline bg-white p-4">
+              <p className="text-[10px] font-semibold tracking-[0.16em] text-ink uppercase">
+                BOUTIQUE WHATSAPP STYLING
+              </p>
+              <div className="mt-2.5 flex flex-wrap gap-1.5">
+                {WHATSAPP_INQUIRY_REASONS.map((reason) => (
+                  <button
+                    key={reason}
+                    type="button"
+                    onClick={() => setWhatsappReason(reason)}
+                    className={`cursor-pointer border px-2.5 py-1 text-[10px] transition-colors ${
+                      whatsappReason === reason
+                        ? 'border-maroon bg-maroon/10 font-medium text-maroon'
+                        : 'border-hairline text-muted hover:border-maroon/50'
+                    }`}
+                  >
+                    {reason}
+                  </button>
+                ))}
+              </div>
+              <a
+                href={`https://wa.me/${(
+                  import.meta.env.VITE_WHATSAPP_NUMBER || '919848000000'
+                ).replace(/[^0-9]/g, '')}?text=${encodeURIComponent(
+                  `Namaskaram La Vastraa! I am interested in ${product.title} (${formatInr(product.priceInr)}). Topic: ${whatsappReason}.`,
+                )}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() =>
+                  trackEvent({
+                    eventType: 'whatsapp_click',
+                    productId: product.id,
+                    metadata: { reason: whatsappReason },
+                  })
+                }
+                className="mt-3 inline-flex w-full items-center justify-center gap-2 border border-sage/60 bg-sage/10 px-4 py-2.5 text-[11px] font-semibold tracking-[0.14em] text-sage uppercase transition-colors hover:bg-sage hover:text-ivory"
+              >
+                <MessageCircle size={15} strokeWidth={1.8} />
+                Ask on WhatsApp
+              </a>
             </div>
 
             <div className="my-7 h-px bg-hairline" />

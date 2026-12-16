@@ -46,6 +46,8 @@ const envSchema = z.object({
     ),
   ADMIN_EMAILS: z.string().optional().default(''),
   UPLOADS_DIR: z.string().optional().default(''),
+  GEMINI_API_KEY: z.string().optional().default(''),
+  GEMINI_MODEL: z.string().trim().min(1).default('gemini-3.5-flash-lite'),
 });
 
 const parsed = envSchema.safeParse(process.env);

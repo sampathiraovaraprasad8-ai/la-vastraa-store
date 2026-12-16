@@ -41,10 +41,16 @@ export function ProductCard({ product }: ProductCardProps) {
           />
         </Link>
 
-        {product.stockCount === 0 && (
+        {product.stockCount === 0 ? (
           <span className="pointer-events-none absolute top-3 left-3 bg-ink/85 px-2.5 py-1 text-[9px] font-semibold tracking-[0.16em] text-ivory uppercase">
             SOLD OUT
           </span>
+        ) : (
+          product.badge && (
+            <span className="pointer-events-none absolute top-3 left-3 border border-gold/50 bg-ivory/95 px-2.5 py-1 text-[9px] font-semibold tracking-[0.16em] text-maroon uppercase backdrop-blur-xs">
+              {product.badge}
+            </span>
+          )
         )}
 
         <button

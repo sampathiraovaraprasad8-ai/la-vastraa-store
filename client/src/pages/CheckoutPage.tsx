@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
+import { trackEvent } from '../lib/analytics';
 import { apiFetch } from '../lib/api';
 import { formatInr } from '../lib/format';
 import { CustomerAddress, OrderRecord, PaymentMethod } from '../types/store';
@@ -31,6 +32,47 @@ export function CheckoutPage() {
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const placedRef = useRef(false);
+  const stepRef = useRef<'shipping' | 'payment'>('shipping');
+
+  useEffect(() => {
+    stepRef.current =
+      paymentMethod === 'BANK_UPI_TRANSFER' || paymentReference.trim().length > 0
+        ? 'payment'
+        : 'shipping';
+  }, [paymentMethod, paymentReference]);
+
+  useEffect(() => {
+    if (items.length === 0) return;
+    trackEvent({
+      eventType: 'checkout_started',
+      metadata: {
+        itemCount: summary.itemCount,
+        subtotalInr: summary.subtotalInr,
+      },
+    });
+
+    const handleAbandon = () => {
+      if (!placedRef.current) {
+        trackEvent({
+          eventType: 'checkout_abandoned',
+          metadata: {
+            step: stepRef.current,
+            paymentMethod,
+            subtotalInr: summary.subtotalInr,
+          },
+        });
+      }
+    };
+
+    window.addEventListener('pagehide', handleAbandon);
+    return () => {
+      window.removeEventListener('pagehide', handleAbandon);
+      handleAbandon();
+    };
+    // Track lifecycle once per checkout session entry
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     if (!user) return;
@@ -122,6 +164,7 @@ export function CheckoutPage() {
         }),
       });
 
+      placedRef.current = true;
       sessionStorage.removeItem('vasanthi_promo_code');
       await refreshCart();
       navigate(`/orders/${res.order.orderNumber}?placed=1`);

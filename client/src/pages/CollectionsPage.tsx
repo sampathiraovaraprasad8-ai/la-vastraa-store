@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { SlidersHorizontal, X } from 'lucide-react';
 import { ProductCard } from '../components/product/ProductCard';
 import { ScrollReveal } from '../components/ui/ScrollReveal';
+import { trackEvent } from '../lib/analytics';
 import { apiFetch } from '../lib/api';
 import { formatInr } from '../lib/format';
 import { Category, Product } from '../types/store';
@@ -106,6 +107,22 @@ export function CollectionsPage() {
       setTotal(res.pagination.total);
       setTotalPages(res.pagination.totalPages);
       setPage(res.pagination.page);
+      if (!append && search.trim()) {
+        trackEvent({
+          eventType: 'search',
+          query: search.trim(),
+          resultsCount: res.pagination.total,
+          filters: {
+            ...(category !== 'all' ? { category } : {}),
+            ...(color ? { color } : {}),
+            ...(fabric ? { fabric } : {}),
+            ...(minPrice ? { minPrice } : {}),
+            ...(maxPrice ? { maxPrice } : {}),
+            ...(inStock ? { inStock: true } : {}),
+            sort,
+          },
+        });
+      }
     } finally {
       setLoading(false);
       setLoadingMore(false);

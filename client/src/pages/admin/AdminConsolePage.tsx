@@ -8,11 +8,13 @@ import {
   Package,
   Search,
   ShoppingBag,
+  Sparkles,
   Users,
   X,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { apiFetch } from '../../lib/api';
+import { AdminAiCopilotView } from './AdminAiCopilotView';
 import { AdminCategoriesView } from './AdminCategoriesView';
 import { AdminCustomersView } from './AdminCustomersView';
 import { AdminInventoryView } from './AdminInventoryView';
@@ -27,7 +29,8 @@ type AdminTab =
   | 'products'
   | 'inventory'
   | 'categories'
-  | 'customers';
+  | 'customers'
+  | 'ai';
 
 export function AdminConsolePage() {
   const { user, logout } = useAuth();
@@ -72,6 +75,7 @@ export function AdminConsolePage() {
     { id: 'inventory', label: 'Inventory', icon: Boxes },
     { id: 'categories', label: 'Categories', icon: FolderKanban },
     { id: 'customers', label: 'Customers', icon: Users },
+    { id: 'ai', label: 'AI Copilot', icon: Sparkles },
   ];
 
   return (
@@ -224,6 +228,9 @@ export function AdminConsolePage() {
             {activeTab === 'categories' && <AdminCategoriesView />}
             {activeTab === 'customers' && (
               <AdminCustomersView searchQuery={searchQuery} />
+            )}
+            {activeTab === 'ai' && (
+              <AdminAiCopilotView onMutated={loadOverview} />
             )}
           </main>
         </div>

@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { trackEvent } from '../lib/analytics';
 import { apiFetch } from '../lib/api';
 import { CartLineItem, CartSummary, Product, WishlistEntry } from '../types/store';
 import { useAuth } from './AuthContext';
@@ -180,6 +181,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
         });
         setItems(res.items);
         setSummary(res.summary);
+        trackEvent({
+          eventType: 'add_to_cart',
+          productId: product.id,
+          metadata: { quantity, blouseOption, priceInr: product.priceInr },
+        });
         return;
       }
 
@@ -225,6 +231,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
       writeGuestCart(next);
       setItems(next);
       setSummary(summarizeCart(next));
+      trackEvent({
+        eventType: 'add_to_cart',
+        productId: product.id,
+        metadata: { quantity, blouseOption, priceInr: product.priceInr, guest: true },
+      });
     },
     [user],
   );

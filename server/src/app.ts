@@ -14,6 +14,8 @@ import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { UPLOADS_DIR } from './middleware/upload.js';
 import { accountRouter } from './routes/account.js';
 import { adminRouter } from './routes/admin.js';
+import { adminAiRouter } from './routes/adminAi.js';
+import { analyticsRouter } from './routes/analytics.js';
 import { authRouter } from './routes/auth.js';
 import { cartRouter } from './routes/cart.js';
 import { categoriesRouter } from './routes/categories.js';
@@ -90,11 +92,13 @@ export function createApp() {
 
   // Core API routes
   app.use('/api/health', healthRouter);
+  app.use('/api/analytics', analyticsRouter);
   app.use('/api/auth', authRouter);
   app.use('/api/account', accountRouter);
   app.use('/api/cart', cartRouter);
   app.use('/api/wishlist', wishlistRouter);
   app.use('/api/orders', ordersRouter);
+  app.use('/api/admin/ai', adminAiRouter);
   app.use('/api/admin', adminRouter);
   app.use('/api/categories', categoriesRouter);
   app.use('/api/products', productsRouter);

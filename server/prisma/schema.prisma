@@ -94,32 +94,37 @@ model Category {
 }
 
 model Product {
-  id               String   @id @default(cuid())
-  title            String
-  slug             String   @unique
-  subtitle         String   @default("HANDWOVEN SILK")
-  description      String
-  fabric           String
-  weave            String
-  careInstructions String
-  blouseDetails    String
-  colorName        String
-  colorHex         String
-  priceInr         Int
-  stockCount       Int      @default(0)
-  isPublished      Boolean  @default(true)
-  isFeatured       Boolean  @default(false)
-  isBestseller     Boolean  @default(false)
-  isNewArrival     Boolean  @default(false)
-  categoryId       String
-  createdAt        DateTime @default(now())
-  updatedAt        DateTime @updatedAt
+  id                String             @id @default(cuid())
+  title             String
+  slug              String             @unique
+  subtitle          String             @default("HANDWOVEN SILK")
+  badge             String?
+  description       String
+  descriptionTe     String?
+  fabric            String
+  weave             String
+  careInstructions  String
+  blouseDetails     String
+  colorName         String
+  colorHex          String
+  shaderPreset      String             @default("silk")
+  occasionTags      String[]           @default([])
+  priceInr          Int
+  stockCount        Int                @default(0)
+  isPublished       Boolean            @default(true)
+  isFeatured        Boolean            @default(false)
+  isBestseller      Boolean            @default(false)
+  isNewArrival      Boolean            @default(false)
+  categoryId        String
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
 
-  category      Category       @relation(fields: [categoryId], references: [id], onDelete: Restrict)
-  images        ProductImage[]
-  cartItems     CartItem[]
-  wishlistItems WishlistItem[]
-  orderItems    OrderItem[]
+  category          Category           @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  images            ProductImage[]
+  cartItems         CartItem[]
+  wishlistItems     WishlistItem[]
+  orderItems        OrderItem[]
+  interactionEvents InteractionEvent[]
 
   @@index([categoryId])
   @@index([isPublished, isBestseller])
@@ -230,4 +235,57 @@ model NewsletterSubscriber {
   id        String   @id @default(cuid())
   email     String   @unique
   createdAt DateTime @default(now())
+}
+
+enum AiProposalStatus {
+  PENDING
+  APPROVED
+  DISMISSED
+}
+
+model InteractionEvent {
+  id           String   @id @default(cuid())
+  sessionId    String   @db.VarChar(80)
+  productId    String?
+  eventType    String   @db.VarChar(60)
+  zone         String?  @db.VarChar(40)
+  durationMs   Int?
+  metadataJson Json?
+  createdAt    DateTime @default(now())
+
+  product Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+
+  @@index([eventType, createdAt])
+  @@index([productId, eventType])
+  @@index([sessionId, createdAt])
+  @@map("interaction_events")
+}
+
+model SearchLog {
+  id           String   @id @default(cuid())
+  sessionId    String   @db.VarChar(80)
+  query        String   @db.VarChar(200)
+  resultsCount Int
+  filtersJson  Json?
+  createdAt    DateTime @default(now())
+
+  @@index([query, resultsCount])
+  @@index([createdAt])
+  @@map("search_logs")
+}
+
+model AiProposal {
+  id                String           @id @default(cuid())
+  type              String           @db.VarChar(60)
+  title             String           @db.VarChar(160)
+  summary           String
+  payloadJson       Json
+  status            AiProposalStatus @default(PENDING)
+  createdByAdminId  String
+  resolvedByAdminId String?
+  resolvedAt        DateTime?
+  createdAt         DateTime         @default(now())
+
+  @@index([status, createdAt])
+  @@map("ai_proposals")
 }

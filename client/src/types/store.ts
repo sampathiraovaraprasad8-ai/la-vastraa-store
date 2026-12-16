@@ -19,13 +19,17 @@ export interface Product {
   title: string;
   slug: string;
   subtitle: string;
+  badge?: string | null;
   description: string;
+  descriptionTe?: string | null;
   fabric: string;
   weave: string;
   careInstructions: string;
   blouseDetails: string;
   colorName: string;
   colorHex: string;
+  shaderPreset?: 'silk' | 'organza' | 'cotton' | string;
+  occasionTags?: string[];
   priceInr: number;
   stockCount: number;
   isPublished: boolean;

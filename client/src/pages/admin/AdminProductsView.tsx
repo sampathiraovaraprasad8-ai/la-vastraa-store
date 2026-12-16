@@ -1,8 +1,23 @@
 import { useEffect, useState } from 'react';
+import { Sparkles } from 'lucide-react';
 import { apiFetch } from '../../lib/api';
 import { formatInr } from '../../lib/format';
 import { Product } from '../../types/store';
 import { AdminCategory } from './adminTypes';
+
+interface AiCatalogDraft {
+  title: string;
+  fabric: string;
+  weave: string;
+  colorName: string;
+  colorHex: string;
+  careInstructions: string;
+  occasionTags: string[];
+  description: string;
+  descriptionTe: string;
+  shaderPreset: 'silk' | 'organza' | 'cotton';
+  badge: string;
+}
 
 interface AdminProductsViewProps {
   searchQuery?: string;
@@ -28,6 +43,8 @@ export function AdminProductsView({
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [analyzingAi, setAnalyzingAi] = useState(false);
+  const [aiHint, setAiHint] = useState('');
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -36,13 +53,17 @@ export function AdminProductsView({
     title: '',
     slug: '',
     subtitle: 'HANDWOVEN SILK',
+    badge: '',
     description: '',
+    descriptionTe: '',
     fabric: '100% Pure Mulberry Silk',
     weave: 'Handwoven Antique Zari',
     careInstructions: 'Dry clean only.',
     blouseDetails: 'Includes 0.9m unstitched silk blouse piece',
     colorName: 'Royal Maroon',
     colorHex: '#4A1420',
+    shaderPreset: 'silk' as 'silk' | 'organza' | 'cotton',
+    occasionTagsInput: '',
     priceInr: 24800,
     stockCount: 5,
     categoryId: '',
@@ -93,13 +114,17 @@ export function AdminProductsView({
       title: '',
       slug: '',
       subtitle: 'HANDWOVEN SILK',
+      badge: '',
       description: '',
+      descriptionTe: '',
       fabric: '100% Pure Mulberry Silk',
       weave: 'Handwoven Antique Zari',
       careInstructions: 'Dry clean only.',
       blouseDetails: 'Includes 0.9m unstitched silk blouse piece',
       colorName: 'Royal Maroon',
       colorHex: '#4A1420',
+      shaderPreset: 'silk',
+      occasionTagsInput: '',
       priceInr: 24800,
       stockCount: 5,
       categoryId: categories[0]?.id ?? '',
@@ -121,13 +146,20 @@ export function AdminProductsView({
       title: p.title,
       slug: p.slug,
       subtitle: p.subtitle,
+      badge: p.badge ?? '',
       description: p.description,
+      descriptionTe: p.descriptionTe ?? '',
       fabric: p.fabric,
       weave: p.weave,
       careInstructions: p.careInstructions,
       blouseDetails: p.blouseDetails,
       colorName: p.colorName,
       colorHex: p.colorHex,
+      shaderPreset:
+        p.shaderPreset === 'organza' || p.shaderPreset === 'cotton'
+          ? p.shaderPreset
+          : 'silk',
+      occasionTagsInput: (p.occasionTags ?? []).join(', '),
       priceInr: p.priceInr,
       stockCount: p.stockCount,
       categoryId: p.categoryId,
@@ -173,6 +205,62 @@ export function AdminProductsView({
     }
   };
 
+  const handleAiPhotoAnalyze = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
+
+    setAnalyzingAi(true);
+    setError(null);
+    setMessage(null);
+    try {
+      const fd = new FormData();
+      for (const file of Array.from(files).slice(0, 3)) {
+        fd.append('images', file);
+      }
+      if (aiHint.trim()) {
+        fd.append('hint', aiHint.trim());
+      }
+      const res = await apiFetch<{
+        draft: AiCatalogDraft;
+        uploadedUrls: string[];
+      }>('/api/admin/ai/analyze-saree', {
+        method: 'POST',
+        body: fd,
+      });
+
+      const d = res.draft;
+      setForm((prev) => ({
+        ...prev,
+        title: d.title || prev.title,
+        slug: editingId ? prev.slug : slugify(d.title || prev.title),
+        badge: d.badge || prev.badge,
+        fabric: d.fabric || prev.fabric,
+        weave: d.weave || prev.weave,
+        colorName: d.colorName || prev.colorName,
+        colorHex: d.colorHex || prev.colorHex,
+        careInstructions: d.careInstructions || prev.careInstructions,
+        description: d.description || prev.description,
+        descriptionTe: d.descriptionTe || prev.descriptionTe,
+        shaderPreset: d.shaderPreset || prev.shaderPreset,
+        occasionTagsInput: d.occasionTags.join(', '),
+        imageUrls:
+          res.uploadedUrls.length > 0
+            ? res.uploadedUrls
+            : prev.imageUrls,
+      }));
+      setMessage(
+        'AI auto-filled catalog fields and bilingual descriptions from your saree photos. Review before saving.',
+      );
+    } catch (err: unknown) {
+      setError(
+        err instanceof Error ? err.message : 'Unable to analyze saree photos.',
+      );
+    } finally {
+      setAnalyzingAi(false);
+      e.target.value = '';
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
@@ -180,17 +268,27 @@ export function AdminProductsView({
     setMessage(null);
 
     try {
+      const parsedTags = form.occasionTagsInput
+        .split(',')
+        .map((t) => t.trim())
+        .filter(Boolean)
+        .slice(0, 8);
+
       const payload = {
         title: form.title,
         slug: form.slug || slugify(form.title),
         subtitle: form.subtitle,
+        badge: form.badge.trim() || null,
         description: form.description,
+        descriptionTe: form.descriptionTe.trim() || null,
         fabric: form.fabric,
         weave: form.weave,
         careInstructions: form.careInstructions,
         blouseDetails: form.blouseDetails,
         colorName: form.colorName,
         colorHex: form.colorHex,
+        shaderPreset: form.shaderPreset,
+        occasionTags: parsedTags,
         priceInr: Number(form.priceInr),
         stockCount: Number(form.stockCount),
         categoryId: form.categoryId,
@@ -301,6 +399,41 @@ export function AdminProductsView({
             {editingId ? 'Edit Saree' : 'New Saree'}
           </h2>
 
+          {/* Admin-Only Photo-to-Catalog AI Auto-Fill */}
+          <div className="border border-gold/50 bg-ivory p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="inline-flex items-center gap-1.5 text-[10px] font-semibold tracking-[0.16em] text-maroon uppercase">
+                  <Sparkles size={13} className="text-gold" />
+                  PHOTO-TO-CATALOG AI AUTO-FILL (2–3 PHOTOS)
+                </p>
+                <p className="mt-1 text-[11px] text-muted">
+                  Upload full, border, and pallu photos — AI generates weave details,
+                  English + Telugu descriptions, occasion tags, and 3D fabric shader preset for your review.
+                </p>
+              </div>
+              <label className="inline-flex cursor-pointer items-center gap-2 border border-maroon bg-maroon px-4 py-2 text-[10px] font-semibold tracking-[0.14em] text-ivory uppercase transition-colors hover:bg-maroon-hover">
+                <Sparkles size={12} />
+                {analyzingAi ? 'ANALYZING PHOTOS…' : 'ANALYZE SAREE PHOTOS'}
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  multiple
+                  disabled={analyzingAi}
+                  onChange={handleAiPhotoAnalyze}
+                  className="sr-only"
+                />
+              </label>
+            </div>
+            <input
+              type="text"
+              value={aiHint}
+              onChange={(e) => setAiHint(e.target.value)}
+              placeholder="Optional curator note (e.g., Pure Dharmavaram wedding pattu, temple zari)"
+              className="mt-3 h-9 w-full border border-hairline bg-white px-3 text-[12px]"
+            />
+          </div>
+
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             <div>
               <label className="block text-[10px] font-semibold tracking-[0.14em] uppercase">
@@ -356,7 +489,7 @@ export function AdminProductsView({
 
           <div>
             <label className="block text-[10px] font-semibold tracking-[0.14em] uppercase">
-              DESCRIPTION *
+              DESCRIPTION (ENGLISH) *
             </label>
             <textarea
               required
@@ -367,6 +500,69 @@ export function AdminProductsView({
               }
               className="mt-1.5 w-full border border-hairline p-3 text-[12px]"
             />
+          </div>
+
+          <div>
+            <label className="block text-[10px] font-semibold tracking-[0.14em] uppercase">
+              DESCRIPTION (TELUGU — తెలుగు వివరణ)
+            </label>
+            <textarea
+              rows={2}
+              value={form.descriptionTe}
+              onChange={(e) =>
+                setForm({ ...form, descriptionTe: e.target.value })
+              }
+              placeholder="Optional bilingual Telugu catalog summary (auto-filled by Photo AI)"
+              className="mt-1.5 w-full border border-hairline p-3 text-[12px]"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+            <div>
+              <label className="block text-[10px] font-semibold tracking-[0.14em] uppercase">
+                EDITORIAL BADGE (OPTIONAL)
+              </label>
+              <input
+                type="text"
+                value={form.badge}
+                onChange={(e) => setForm({ ...form, badge: e.target.value })}
+                placeholder="e.g. SIGNATURE DRAPE"
+                className="mt-1.5 h-11 w-full border border-hairline px-3 text-[12px]"
+              />
+            </div>
+            <div>
+              <label className="block text-[10px] font-semibold tracking-[0.14em] uppercase">
+                3D FABRIC SHADER PRESET *
+              </label>
+              <select
+                value={form.shaderPreset}
+                onChange={(e) =>
+                  setForm({
+                    ...form,
+                    shaderPreset: e.target.value as 'silk' | 'organza' | 'cotton',
+                  })
+                }
+                className="mt-1.5 h-11 w-full border border-hairline bg-white px-3 text-[12px]"
+              >
+                <option value="silk">Silk (Lustrous Sheen)</option>
+                <option value="organza">Organza (Sheer Tissue Glow)</option>
+                <option value="cotton">Cotton (Crisp Handloom Matte)</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-[10px] font-semibold tracking-[0.14em] uppercase">
+                OCCASION TAGS (COMMA SEPARATED)
+              </label>
+              <input
+                type="text"
+                value={form.occasionTagsInput}
+                onChange={(e) =>
+                  setForm({ ...form, occasionTagsInput: e.target.value })
+                }
+                placeholder="Wedding, Reception, Festive"
+                className="mt-1.5 h-11 w-full border border-hairline px-3 text-[12px]"
+              />
+            </div>
           </div>
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-4">

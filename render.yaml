@@ -35,3 +35,7 @@ services:
         sync: false
       - key: VITE_HERO_FRAMES_MANIFEST
         value: /frames/maroon-lotus-saree/manifest.json
+      - key: VITE_WHATSAPP_NUMBER
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false

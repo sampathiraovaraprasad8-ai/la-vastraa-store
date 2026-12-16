@@ -39,7 +39,21 @@ const createProductSchema = z.object({
     .max(140)
     .regex(/^[a-z0-9-]+$/, 'Slug must be lowercase letters, numbers, and hyphens.'),
   subtitle: z.string().trim().min(2).max(80).default('HANDWOVEN SILK'),
+  badge: z
+    .string()
+    .trim()
+    .max(40)
+    .optional()
+    .nullable()
+    .transform((v) => (v && v.length > 0 ? v : null)),
   description: z.string().trim().min(5).max(2000),
+  descriptionTe: z
+    .string()
+    .trim()
+    .max(2000)
+    .optional()
+    .nullable()
+    .transform((v) => (v && v.length > 0 ? v : null)),
   fabric: z.string().trim().min(2).max(120),
   weave: z.string().trim().min(2).max(120),
   careInstructions: z.string().trim().min(2).max(300),
@@ -49,6 +63,8 @@ const createProductSchema = z.object({
     .string()
     .trim()
     .regex(/^#[0-9A-Fa-f]{6}$/, 'Color hex must be #RRGGBB.'),
+  shaderPreset: z.enum(['silk', 'organza', 'cotton']).optional().default('silk'),
+  occasionTags: z.array(z.string().trim().min(1).max(40)).max(8).optional().default([]),
   priceInr: z.coerce.number().int().min(500).max(5000000),
   stockCount: z.coerce.number().int().min(0).max(10000),
   isPublished: z.boolean().optional().default(true),
@@ -261,13 +277,17 @@ adminRouter.post(
         title: data.title,
         slug: data.slug,
         subtitle: data.subtitle,
+        badge: data.badge ?? null,
         description: data.description,
+        descriptionTe: data.descriptionTe ?? null,
         fabric: data.fabric,
         weave: data.weave,
         careInstructions: data.careInstructions,
         blouseDetails: data.blouseDetails,
         colorName: data.colorName,
         colorHex: data.colorHex,
+        shaderPreset: data.shaderPreset,
+        occasionTags: data.occasionTags,
         priceInr: data.priceInr,
         stockCount: data.stockCount,
         isPublished: data.isPublished,
@@ -315,8 +335,12 @@ adminRouter.patch(
           ...(data.title !== undefined ? { title: data.title } : {}),
           ...(data.slug !== undefined ? { slug: data.slug } : {}),
           ...(data.subtitle !== undefined ? { subtitle: data.subtitle } : {}),
+          ...(data.badge !== undefined ? { badge: data.badge } : {}),
           ...(data.description !== undefined
             ? { description: data.description }
+            : {}),
+          ...(data.descriptionTe !== undefined
+            ? { descriptionTe: data.descriptionTe }
             : {}),
           ...(data.fabric !== undefined ? { fabric: data.fabric } : {}),
           ...(data.weave !== undefined ? { weave: data.weave } : {}),
@@ -330,6 +354,12 @@ adminRouter.patch(
             ? { colorName: data.colorName }
             : {}),
           ...(data.colorHex !== undefined ? { colorHex: data.colorHex } : {}),
+          ...(data.shaderPreset !== undefined
+            ? { shaderPreset: data.shaderPreset }
+            : {}),
+          ...(data.occasionTags !== undefined
+            ? { occasionTags: data.occasionTags }
+            : {}),
           ...(data.priceInr !== undefined ? { priceInr: data.priceInr } : {}),
           ...(data.stockCount !== undefined
             ? { stockCount: data.stockCount }
