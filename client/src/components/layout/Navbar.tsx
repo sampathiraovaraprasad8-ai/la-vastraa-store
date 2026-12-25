@@ -14,8 +14,8 @@ import { useCart } from '../../context/CartContext';
 
 const NAV_LINKS = [
   { label: 'Home', to: '/' },
-  { label: 'Sarees', to: '/collections' },
-  { label: 'Collections', to: '/collections?category=heirloom-edit' },
+  { label: 'Shop', to: '/collections' },
+  { label: 'Collections', to: '/collections?category=sarees-drapes' },
   { label: 'About Us', to: '/#brand-story' },
   { label: 'Contact', to: '/#footer' },
 ];

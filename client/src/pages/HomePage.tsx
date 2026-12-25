@@ -1,31 +1,58 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Hero3DSequence } from '../components/hero/Hero3DSequence';
+import { HeroShowcase } from '../components/hero/HeroShowcase';
 import { ProductCard } from '../components/product/ProductCard';
 import { ScrollReveal } from '../components/ui/ScrollReveal';
 import { apiFetch } from '../lib/api';
-import { Product } from '../types/store';
+import {
+  inferGarmentTypeFromCategorySlug,
+  inferGarmentTypeFromProduct,
+} from '../lib/garments';
+import { Category, Product } from '../types/store';
+
+interface CategoryApiEntry extends Category {
+  latestProductImage?: string | null;
+}
 
 const FEATURED_COLLECTIONS = [
   {
-    title: 'The Heirloom Edit',
+    title: 'Sarees & Drapes',
+    image: '/images/saree-maroon-kumud.png',
+    slug: 'sarees-drapes',
+  },
+  {
+    title: 'Salwar Kameez & Suit Sets',
     image: '/images/saree-ivory-sitara.png',
-    slug: 'heirloom-edit',
+    slug: 'salwar-suit-sets',
   },
   {
-    title: 'Silks of the South',
-    image: '/images/saree-emerald-madhavi.png',
-    slug: 'silks-of-the-south',
-  },
-  {
-    title: 'The Occasion Edit',
+    title: 'Kurtas & Kurtis',
     image: '/images/saree-rose-gulabi.png',
-    slug: 'occasion-edit',
+    slug: 'kurtas-kurtis',
+  },
+  {
+    title: 'Lehengas & Skirts',
+    image: '/images/saree-emerald-madhavi.png',
+    slug: 'lehengas-skirts',
+  },
+  {
+    title: 'Indo-Western & Fusion',
+    image: '/images/hero-couture-silhouette.jpg',
+    slug: 'indo-western-fusion',
+  },
+  {
+    title: 'Blouses, Bottoms & Add-Ons',
+    image: '/images/hero-couture-lotus-back.jpg',
+    slug: 'blouses-bottoms-addons',
   },
 ];
 
 export function HomePage() {
   const [bestsellers, setBestsellers] = useState<Product[]>([]);
+  const [collections, setCollections] = useState(FEATURED_COLLECTIONS);
+  const [newArrivalBannerImage, setNewArrivalBannerImage] = useState(
+    '/images/saree-rose-gulabi.png',
+  );
   const [newsletterEmail, setNewsletterEmail] = useState('');
   const [newsletterStatus, setNewsletterStatus] = useState<string | null>(null);
   const [newsletterError, setNewsletterError] = useState<string | null>(null);
@@ -33,9 +60,42 @@ export function HomePage() {
 
   useEffect(() => {
     let active = true;
-    apiFetch<{ products: Product[] }>('/api/products?bestseller=true&limit=4')
-      .then((res) => {
-        if (active) setBestsellers(res.products);
+    Promise.all([
+      apiFetch<{ products: Product[] }>('/api/products?bestseller=true&limit=4'),
+      apiFetch<{ categories: CategoryApiEntry[] }>('/api/categories'),
+      apiFetch<{ products: Product[] }>('/api/products?sort=newest&limit=24'),
+    ])
+      .then(([bestRes, catRes, newestRes]) => {
+        if (!active) return;
+        setBestsellers(bestRes.products);
+
+        const newestList = newestRes.products ?? [];
+        if (newestList[0]?.images[0]?.url) {
+          setNewArrivalBannerImage(newestList[0].images[0].url);
+        }
+
+        const catMap = new Map(catRes.categories.map((c) => [c.slug, c]));
+        setCollections(
+          FEATURED_COLLECTIONS.map((col) => {
+            const cat = catMap.get(col.slug);
+            const targetType = inferGarmentTypeFromCategorySlug(col.slug);
+            const matchingNewest = newestList.find(
+              (p) =>
+                p.category?.slug === col.slug ||
+                inferGarmentTypeFromProduct(p) === targetType,
+            );
+            const dynamicImage =
+              cat?.latestProductImage ||
+              matchingNewest?.images[0]?.url ||
+              cat?.imageUrl ||
+              col.image;
+            return {
+              title: cat?.name ?? col.title,
+              slug: col.slug,
+              image: dynamicImage,
+            };
+          }),
+        );
       })
       .catch(() => {
         // Silent fallback if backend not running
@@ -44,10 +104,6 @@ export function HomePage() {
       active = false;
     };
   }, []);
-
-  const scrollToHero = () => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
 
   const handleNewsletterSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -74,8 +130,8 @@ export function HomePage() {
 
   return (
     <main>
-      {/* 1. Pinned 240-Frame 360° Scroll-Controlled Hero + Synchronized Zoom */}
-      <Hero3DSequence />
+      {/* 1. Live Newly Arrived Sarees Sliding Carousel + Scroll Parallax */}
+      <HeroShowcase />
 
       {/* 2. Service Promises Strip */}
       <section
@@ -118,7 +174,7 @@ export function HomePage() {
           </ScrollReveal>
 
           <div className="mt-9 grid grid-cols-1 gap-7 sm:grid-cols-2 lg:grid-cols-3">
-            {FEATURED_COLLECTIONS.map((col, idx) => (
+            {collections.map((col, idx) => (
               <ScrollReveal key={col.slug} delayMs={idx * 90}>
                 <Link
                   to={`/collections?category=${col.slug}`}
@@ -170,16 +226,15 @@ export function HomePage() {
               made to be treasured.
             </p>
             <div className="mt-8">
-              <button
-                type="button"
-                onClick={scrollToHero}
-                className="vasanthi-btn-primary cursor-pointer"
+              <Link
+                to="/product/kumud-silk-saree"
+                className="vasanthi-btn-primary inline-block"
               >
-                EXPLORE IN 3D
-              </button>
+                EXPLORE COLLECTION
+              </Link>
             </div>
             <p className="mt-5 text-[9px] font-medium tracking-[0.2em] text-gold uppercase">
-              240-FRAME 360° SCROLL EXPERIENCE
+              HANDWOVEN HERITAGE CRAFT · ARCHIVAL SILKS &amp; COUTURE
             </p>
           </ScrollReveal>
         </div>
@@ -237,8 +292,8 @@ export function HomePage() {
           </ScrollReveal>
           <div className="order-1 aspect-[700/475] w-full overflow-hidden lg:order-2">
             <img
-              src="/images/saree-rose-gulabi.png"
-              alt="Gulabi Silk Saree from the New Arrivals collection"
+              src={newArrivalBannerImage}
+              alt="Latest New Arrival from La Vastraa"
               width={700}
               height={475}
               loading="lazy"
@@ -251,16 +306,25 @@ export function HomePage() {
       {/* 7. Brand Story */}
       <section id="brand-story" className="bg-ivory py-14 md:py-20">
         <div className="mx-auto grid max-w-[1440px] grid-cols-1 items-center gap-10 px-6 md:px-[72px] lg:grid-cols-2 lg:gap-16">
-          <div className="aspect-[610/380] w-full overflow-hidden bg-beige-surface">
-            <img
-              src="/images/craft-handloom-story.png"
-              alt="Master artisan weaving silk zari saree on a traditional handloom"
-              width={610}
-              height={380}
-              loading="lazy"
-              className="vasanthi-scroll-media size-full object-cover"
-            />
-          </div>
+          <ScrollReveal className="flex aspect-[610/380] w-full items-center justify-center border border-hairline bg-beige-surface p-5 sm:p-8">
+            <div className="flex size-full flex-col items-center justify-center border border-gold/45 bg-ivory/90 px-6 py-6 text-center shadow-[0_18px_42px_rgba(46,34,32,0.06)]">
+              <img
+                src="/images/la-vastraa-logo.png"
+                alt="La Vastraa — Lakshmi Vastraa emblem"
+                width={150}
+                height={145}
+                loading="lazy"
+                className="h-24 w-auto object-contain sm:h-28 md:h-32"
+              />
+              <div className="my-3.5 h-px w-16 bg-gold/60" />
+              <p className="font-serif text-[32px] font-normal leading-none tracking-[0.12em] text-maroon sm:text-[40px]">
+                La Vastraa
+              </p>
+              <p className="mt-2 text-[10px] font-medium tracking-[0.28em] text-gold uppercase">
+                Lakshmi Vastraa
+              </p>
+            </div>
+          </ScrollReveal>
           <ScrollReveal delayMs={100}>
             <p className="vasanthi-eyebrow">OUR STORY</p>
             <h2 className="mt-3 font-serif text-[36px] font-normal leading-[1.1] text-ink md:text-[48px]">

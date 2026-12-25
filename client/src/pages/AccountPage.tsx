@@ -254,23 +254,23 @@ export function AccountPage() {
   return (
     <main className="bg-ivory-page py-10 md:py-14">
       <div className="mx-auto max-w-[1440px] px-6 md:px-[72px]">
-        <p className="text-[10px] tracking-[0.16em] text-muted uppercase">
+        <p className="text-[11px] font-medium tracking-[0.16em] text-muted uppercase">
           <Link to="/" className="hover:text-maroon">
             HOME
           </Link>{' '}
           &nbsp;/&nbsp; MY ACCOUNT
         </p>
-        <h1 className="mt-3 font-serif text-[42px] font-normal text-ink md:text-[52px]">
+        <h1 className="mt-3 font-serif text-[44px] font-normal text-ink md:text-[54px]">
           My account
         </h1>
-        <p className="mt-1 text-[14px] text-muted">
+        <p className="mt-1.5 text-[16px] text-ink/80">
           Welcome back, {displayName}.
         </p>
 
         {statusMessage && (
           <div
             role="status"
-            className="mt-5 border border-sage/40 bg-beige-surface px-4 py-3 text-[12px] text-ink"
+            className="mt-5 border border-sage/40 bg-beige-surface px-4 py-3 text-[14px] text-ink"
           >
             {statusMessage}
           </div>
@@ -278,37 +278,41 @@ export function AccountPage() {
         {errorMessage && (
           <div
             role="alert"
-            className="mt-5 border border-maroon/40 bg-beige-surface px-4 py-3 text-[12px] text-maroon"
+            className="mt-5 border border-maroon/40 bg-beige-surface px-4 py-3 text-[14px] text-maroon"
           >
             {errorMessage}
           </div>
         )}
 
-        <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-[250px_1fr]">
+        <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-[270px_1fr]">
           {/* Sidebar Navigation (Figma 07 Customer account) */}
-          <aside className="bg-beige-surface p-6">
+          <aside className="h-fit border border-hairline/70 bg-beige-surface p-5 md:p-6">
+            <p className="mb-4 border-b border-hairline pb-3 text-[11px] font-semibold tracking-[0.18em] text-gold uppercase">
+              Account Menu
+            </p>
             <nav
               aria-label="Account navigation"
-              className="flex flex-wrap gap-3 lg:flex-col lg:gap-4 text-[12px]"
+              className="flex flex-wrap gap-2 lg:flex-col lg:gap-1.5 text-[15px]"
             >
               {navItems.map((item) => (
                 <button
                   key={item.id}
                   type="button"
                   onClick={() => selectTab(item.id)}
-                  className={`cursor-pointer text-left transition-colors ${
+                  className={`cursor-pointer border-l-2 px-3 py-2 text-left transition-colors ${
                     activeTab === item.id
-                      ? 'font-semibold tracking-[0.08em] text-maroon'
-                      : 'text-ink hover:text-maroon'
+                      ? 'border-maroon bg-ivory/80 font-semibold text-maroon'
+                      : 'border-transparent text-ink hover:border-gold/60 hover:bg-ivory/40 hover:text-maroon'
                   }`}
                 >
-                  {item.label}
+                  {item.label === 'ACCOUNT OVERVIEW' ? 'Account overview' : item.label}
                 </button>
               ))}
+              <div className="my-2 hidden border-t border-hairline lg:block" />
               {user?.role === 'ADMIN' && (
                 <Link
                   to="/admin"
-                  className="pt-2 font-semibold text-maroon underline-offset-4 hover:underline"
+                  className="px-3 py-2 font-semibold text-maroon underline-offset-4 hover:underline"
                 >
                   Open Admin Console →
                 </Link>
@@ -316,7 +320,7 @@ export function AccountPage() {
               <button
                 type="button"
                 onClick={handleLogout}
-                className="cursor-pointer pt-2 text-left font-medium text-maroon hover:opacity-75"
+                className="cursor-pointer px-3 py-2 text-left font-medium text-maroon hover:opacity-75"
               >
                 Sign out
               </button>
@@ -324,19 +328,19 @@ export function AccountPage() {
           </aside>
 
           {/* Active Tab Content */}
-          <section key={activeTab} className="vasanthi-panel-enter bg-ivory p-6 md:p-8">
+          <section key={activeTab} className="vasanthi-panel-enter border border-hairline/60 bg-ivory p-6 md:p-9">
             {activeTab === 'overview' && (
               <div className="space-y-10">
                 {/* Recent Order */}
                 <div>
-                  <div className="flex items-center justify-between border-b border-hairline pb-4">
-                    <h2 className="font-serif text-[30px] font-normal text-ink">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline pb-4">
+                    <h2 className="font-serif text-[32px] font-normal text-ink md:text-[34px]">
                       Your recent order
                     </h2>
                     <button
                       type="button"
                       onClick={() => selectTab('orders')}
-                      className="cursor-pointer text-[10px] font-semibold tracking-[0.16em] text-maroon uppercase"
+                      className="cursor-pointer text-[12px] font-semibold tracking-[0.14em] text-maroon uppercase hover:underline"
                     >
                       VIEW ALL ORDERS &nbsp;→
                     </button>
@@ -357,17 +361,17 @@ export function AccountPage() {
                             }
                             className="h-36 w-28 object-cover object-top bg-beige-surface"
                           />
-                          <div className="text-[13px] leading-relaxed">
-                            <p className="font-semibold tracking-[0.08em] text-ink uppercase">
+                          <div className="text-[15px] leading-relaxed">
+                            <p className="text-[14px] font-semibold tracking-[0.08em] text-ink uppercase">
                               ORDER #{recentOrder.orderNumber}
                             </p>
-                            <p className="mt-2 font-medium text-ink">
+                            <p className="mt-1.5 font-medium text-ink">
                               {recentOrder.items[0]?.titleSnapshot}
                               {recentOrder.items.length > 1
                                 ? ` + ${recentOrder.items.length - 1} more`
                                 : ''}
                             </p>
-                            <p className="text-muted">
+                            <p className="text-[14px] text-muted">
                               {recentOrder.items[0]?.colorSnapshot} · Qty{' '}
                               {recentOrder.items.reduce(
                                 (s, i) => s + i.quantity,
@@ -376,7 +380,7 @@ export function AccountPage() {
                             </p>
                             <Link
                               to={`/orders/${recentOrder.orderNumber}`}
-                              className="mt-3 inline-block text-[10px] font-semibold tracking-[0.14em] text-maroon uppercase hover:underline"
+                              className="mt-3 inline-block text-[12px] font-semibold tracking-[0.14em] text-maroon uppercase hover:underline"
                             >
                               VIEW DETAILS →
                             </Link>
@@ -384,13 +388,13 @@ export function AccountPage() {
                         </div>
 
                         <div className="text-right">
-                          <p className="text-[11px] font-semibold tracking-[0.14em] text-sage uppercase">
+                          <p className="text-[12px] font-semibold tracking-[0.14em] text-sage uppercase">
                             {ORDER_STATUS_LABEL[recentOrder.status]}
                           </p>
-                          <p className="mt-2 text-[14px] font-semibold text-ink">
+                          <p className="mt-2 text-[17px] font-semibold text-ink">
                             {formatInr(recentOrder.totalInr)}
                           </p>
-                          <p className="mt-1 text-[10px] text-muted">
+                          <p className="mt-1 text-[12px] text-muted">
                             {PAYMENT_STATUS_LABEL[recentOrder.paymentStatus]}
                           </p>
                         </div>
@@ -398,10 +402,10 @@ export function AccountPage() {
 
                       {recentOrder.status !== 'CANCELLED' && (
                         <div className="mt-7">
-                          <p className="text-[10px] font-semibold tracking-[0.16em] text-ink uppercase">
+                          <p className="text-[12px] font-semibold tracking-[0.14em] text-ink uppercase">
                             ORDER PROGRESS
                           </p>
-                          <div className="mt-3 h-[3px] w-full bg-hairline">
+                          <div className="mt-3 h-[4px] w-full bg-hairline">
                             <div
                               className="h-full bg-gold"
                               style={{
@@ -409,7 +413,7 @@ export function AccountPage() {
                               }}
                             />
                           </div>
-                          <div className="mt-3 flex flex-wrap justify-between gap-2 text-[10px] font-medium tracking-[0.12em] text-muted uppercase">
+                          <div className="mt-3 flex flex-wrap justify-between gap-2 text-[12px] font-medium tracking-[0.1em] text-muted uppercase">
                             <span>ORDER PLACED</span>
                             <span>CONFIRMED</span>
                             <span>DISPATCHED</span>
@@ -419,11 +423,11 @@ export function AccountPage() {
                       )}
                     </div>
                   ) : (
-                    <div className="mt-6 bg-beige-surface p-6 text-[13px] text-muted">
+                    <div className="mt-6 border border-hairline/70 bg-beige-surface p-6 text-[15px] text-ink/80">
                       You have not placed an order yet.{' '}
                       <Link
                         to="/collections"
-                        className="font-semibold text-maroon underline"
+                        className="font-semibold text-maroon underline underline-offset-4 hover:opacity-80"
                       >
                         Explore sarees
                       </Link>
@@ -433,27 +437,27 @@ export function AccountPage() {
 
                 {/* Saved Address & Profile Summary */}
                 <div className="border-t border-hairline pt-8">
-                  <div className="flex items-center justify-between">
-                    <h2 className="font-serif text-[30px] font-normal text-ink">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="font-serif text-[32px] font-normal text-ink md:text-[34px]">
                       Saved addresses
                     </h2>
                     <button
                       type="button"
                       onClick={() => selectTab('addresses')}
-                      className="cursor-pointer text-[10px] font-semibold tracking-[0.16em] text-maroon uppercase"
+                      className="cursor-pointer text-[12px] font-semibold tracking-[0.14em] text-maroon uppercase hover:underline"
                     >
                       MANAGE &nbsp;→
                     </button>
                   </div>
 
                   <div className="mt-5 grid grid-cols-1 gap-5 md:grid-cols-2">
-                    <div className="bg-beige-surface p-6 text-[12px] leading-relaxed">
-                      <p className="text-[10px] font-semibold tracking-[0.16em] text-muted uppercase">
+                    <div className="border border-hairline/70 bg-beige-surface p-6 text-[15px] leading-relaxed">
+                      <p className="text-[12px] font-semibold tracking-[0.14em] text-maroon uppercase">
                         DEFAULT ADDRESS
                       </p>
                       {overview?.defaultAddress ? (
                         <div className="mt-3 text-ink">
-                          <p className="font-medium">
+                          <p className="font-semibold">
                             {overview.defaultAddress.fullName}
                           </p>
                           <p>{overview.defaultAddress.line1}</p>
@@ -464,18 +468,18 @@ export function AccountPage() {
                           </p>
                         </div>
                       ) : (
-                        <p className="mt-3 text-muted">No address saved yet.</p>
+                        <p className="mt-3 text-ink/75">No address saved yet.</p>
                       )}
                     </div>
 
-                    <div className="bg-beige-surface p-6 text-[12px] leading-relaxed">
-                      <p className="text-[10px] font-semibold tracking-[0.16em] text-muted uppercase">
+                    <div className="border border-hairline/70 bg-beige-surface p-6 text-[15px] leading-relaxed">
+                      <p className="text-[12px] font-semibold tracking-[0.14em] text-maroon uppercase">
                         PROFILE DETAILS
                       </p>
                       <div className="mt-3 text-ink">
-                        <p className="font-medium">{displayName}</p>
-                        <p>{user?.email}</p>
-                        <p className="text-muted">
+                        <p className="font-semibold">{displayName}</p>
+                        <p className="mt-0.5 break-all">{user?.email}</p>
+                        <p className="mt-0.5 text-ink/75">
                           {overview?.profile?.phone ?? 'No phone added'}
                         </p>
                       </div>
@@ -485,14 +489,14 @@ export function AccountPage() {
 
                 {/* Wishlist Preview */}
                 <div className="border-t border-hairline pt-8">
-                  <div className="flex items-center justify-between">
-                    <h2 className="font-serif text-[30px] font-normal text-ink">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="font-serif text-[32px] font-normal text-ink md:text-[34px]">
                       Your wishlist
                     </h2>
                     <button
                       type="button"
                       onClick={() => selectTab('wishlist')}
-                      className="cursor-pointer text-[10px] font-semibold tracking-[0.16em] text-maroon uppercase"
+                      className="cursor-pointer text-[12px] font-semibold tracking-[0.14em] text-maroon uppercase hover:underline"
                     >
                       VIEW WISHLIST &nbsp;→
                     </button>
@@ -504,7 +508,7 @@ export function AccountPage() {
                         <Link
                           key={entry.id}
                           to={`/product/${entry.product.slug}`}
-                          className="flex items-center gap-4 bg-beige-surface p-4"
+                          className="flex items-center gap-4 border border-hairline/70 bg-beige-surface p-4 transition-colors hover:border-maroon"
                         >
                           <img
                             src={
@@ -515,10 +519,10 @@ export function AccountPage() {
                             className="h-28 w-20 object-cover object-top"
                           />
                           <div>
-                            <p className="font-serif text-[22px] text-ink">
+                            <p className="font-serif text-[23px] text-ink">
                               {entry.product.title}
                             </p>
-                            <p className="mt-1 text-[12px] font-medium text-maroon">
+                            <p className="mt-1 text-[14px] font-semibold text-maroon">
                               {formatInr(entry.product.priceInr)}
                             </p>
                           </div>
@@ -526,7 +530,7 @@ export function AccountPage() {
                       ))}
                     </div>
                   ) : (
-                    <p className="mt-4 text-[13px] text-muted">
+                    <p className="mt-4 text-[15px] text-ink/75">
                       Save your favourite sarees while browsing to see them here.
                     </p>
                   )}
@@ -536,11 +540,11 @@ export function AccountPage() {
 
             {activeTab === 'orders' && (
               <div>
-                <h2 className="border-b border-hairline pb-4 font-serif text-[30px] font-normal text-ink">
+                <h2 className="border-b border-hairline pb-4 font-serif text-[32px] font-normal text-ink md:text-[34px]">
                   My orders ({orders.length})
                 </h2>
                 {orders.length === 0 ? (
-                  <p className="mt-6 text-[13px] text-muted">
+                  <p className="mt-6 text-[15px] text-ink/75">
                     No orders placed yet.
                   </p>
                 ) : (
@@ -553,21 +557,21 @@ export function AccountPage() {
                         <div>
                           <Link
                             to={`/orders/${ord.orderNumber}`}
-                            className="font-semibold text-maroon hover:underline"
+                            className="text-[16px] font-semibold text-maroon hover:underline"
                           >
                             Order #{ord.orderNumber}
                           </Link>
-                          <p className="mt-1 text-[12px] text-muted">
+                          <p className="mt-1 text-[14px] text-muted">
                             {formatOrderDate(ord.createdAt)} ·{' '}
                             {ord.items.length} line item(s) ·{' '}
                             {PAYMENT_STATUS_LABEL[ord.paymentStatus]}
                           </p>
                         </div>
                         <div className="text-right">
-                          <p className="text-[11px] font-semibold tracking-[0.14em] text-sage uppercase">
+                          <p className="text-[12px] font-semibold tracking-[0.14em] text-sage uppercase">
                             {ORDER_STATUS_LABEL[ord.status]}
                           </p>
-                          <p className="mt-1 text-[14px] font-semibold text-ink">
+                          <p className="mt-1 text-[16px] font-semibold text-ink">
                             {formatInr(ord.totalInr)}
                           </p>
                         </div>
@@ -580,7 +584,7 @@ export function AccountPage() {
 
             {activeTab === 'track' && (
               <div>
-                <h2 className="border-b border-hairline pb-4 font-serif text-[30px] font-normal text-ink">
+                <h2 className="border-b border-hairline pb-4 font-serif text-[32px] font-normal text-ink md:text-[34px]">
                   Track an order
                 </h2>
                 <form
@@ -596,7 +600,7 @@ export function AccountPage() {
                     value={trackInput}
                     onChange={(e) => setTrackInput(e.target.value)}
                     placeholder="Enter order number (e.g. VS10300A)"
-                    className="h-[48px] flex-1 border border-hairline bg-white px-4 text-[13px] text-ink focus:border-maroon focus:outline-none"
+                    className="h-[50px] flex-1 border border-hairline bg-white px-4 text-[15px] text-ink focus:border-maroon focus:outline-none"
                   />
                   <button
                     type="submit"
@@ -607,25 +611,25 @@ export function AccountPage() {
                 </form>
 
                 {trackedOrder && (
-                  <div className="mt-8 bg-beige-surface p-6">
+                  <div className="mt-8 border border-hairline/70 bg-beige-surface p-6">
                     <div className="flex flex-wrap justify-between gap-3">
                       <div>
-                        <p className="font-semibold text-ink">
+                        <p className="text-[16px] font-semibold text-ink">
                           Order #{trackedOrder.orderNumber}
                         </p>
-                        <p className="text-[12px] text-muted">
+                        <p className="mt-0.5 text-[14px] text-muted">
                           {ORDER_STATUS_LABEL[trackedOrder.status]} ·{' '}
                           {PAYMENT_STATUS_LABEL[trackedOrder.paymentStatus]}
                         </p>
                       </div>
                       <Link
                         to={`/orders/${trackedOrder.orderNumber}`}
-                        className="text-[11px] font-semibold tracking-[0.14em] text-maroon uppercase underline"
+                        className="text-[12px] font-semibold tracking-[0.14em] text-maroon uppercase underline"
                       >
                         OPEN FULL RECEIPT →
                       </Link>
                     </div>
-                    <div className="mt-5 h-[3px] w-full bg-hairline">
+                    <div className="mt-5 h-[4px] w-full bg-hairline">
                       <div
                         className="h-full bg-gold"
                         style={{
@@ -640,12 +644,12 @@ export function AccountPage() {
 
             {activeTab === 'wishlist' && (
               <div>
-                <h2 className="border-b border-hairline pb-4 font-serif text-[30px] font-normal text-ink">
+                <h2 className="border-b border-hairline pb-4 font-serif text-[32px] font-normal text-ink md:text-[34px]">
                   Wishlist ({wishlistItems.length})
                 </h2>
                 {wishlistItems.length === 0 ? (
                   <div className="mt-6">
-                    <p className="text-[13px] text-muted">
+                    <p className="text-[15px] text-ink/75">
                       Your wishlist is empty.
                     </p>
                     <Link to="/collections" className="vasanthi-btn-outline mt-5">
@@ -676,11 +680,11 @@ export function AccountPage() {
                           <div>
                             <Link
                               to={`/product/${entry.product.slug}`}
-                              className="font-serif text-[20px] text-ink hover:text-maroon"
+                              className="font-serif text-[22px] text-ink hover:text-maroon"
                             >
                               {entry.product.title}
                             </Link>
-                            <p className="mt-1 text-[12px] font-medium text-maroon">
+                            <p className="mt-1 text-[14px] font-semibold text-maroon">
                               {formatInr(entry.product.priceInr)}
                             </p>
                           </div>
@@ -689,7 +693,7 @@ export function AccountPage() {
                               type="button"
                               disabled={entry.product.stockCount < 1}
                               onClick={() => void handleMoveToBag(entry)}
-                              className="cursor-pointer bg-maroon px-3 py-1.5 text-[10px] font-semibold tracking-[0.14em] text-white uppercase disabled:opacity-50"
+                              className="cursor-pointer bg-maroon px-3.5 py-2 text-[11px] font-semibold tracking-[0.14em] text-white uppercase disabled:opacity-50"
                             >
                               ADD TO BAG
                             </button>
@@ -698,7 +702,7 @@ export function AccountPage() {
                               onClick={() =>
                                 void handleRemoveWishlist(entry.productId)
                               }
-                              className="cursor-pointer text-[10px] font-semibold tracking-[0.14em] text-muted uppercase hover:text-maroon"
+                              className="cursor-pointer text-[11px] font-semibold tracking-[0.14em] text-muted uppercase hover:text-maroon"
                             >
                               REMOVE
                             </button>
@@ -714,7 +718,7 @@ export function AccountPage() {
             {activeTab === 'addresses' && (
               <div>
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline pb-4">
-                  <h2 className="font-serif text-[30px] font-normal text-ink">
+                  <h2 className="font-serif text-[32px] font-normal text-ink md:text-[34px]">
                     Saved addresses
                   </h2>
                   <button
@@ -740,7 +744,7 @@ export function AccountPage() {
                         onChange={(e) =>
                           setAddrForm({ ...addrForm, fullName: e.target.value })
                         }
-                        className="h-11 border border-hairline bg-white px-3 text-[13px]"
+                        className="h-12 border border-hairline bg-white px-3.5 text-[15px]"
                       />
                       <input
                         type="tel"
@@ -750,7 +754,7 @@ export function AccountPage() {
                         onChange={(e) =>
                           setAddrForm({ ...addrForm, phone: e.target.value })
                         }
-                        className="h-11 border border-hairline bg-white px-3 text-[13px]"
+                        className="h-12 border border-hairline bg-white px-3.5 text-[15px]"
                       />
                     </div>
                     <input
@@ -761,7 +765,7 @@ export function AccountPage() {
                       onChange={(e) =>
                         setAddrForm({ ...addrForm, line1: e.target.value })
                       }
-                      className="h-11 w-full border border-hairline bg-white px-3 text-[13px]"
+                      className="h-12 w-full border border-hairline bg-white px-3.5 text-[15px]"
                     />
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                       <input
@@ -772,7 +776,7 @@ export function AccountPage() {
                         onChange={(e) =>
                           setAddrForm({ ...addrForm, city: e.target.value })
                         }
-                        className="h-11 border border-hairline bg-white px-3 text-[13px]"
+                        className="h-12 border border-hairline bg-white px-3.5 text-[15px]"
                       />
                       <input
                         type="text"
@@ -782,7 +786,7 @@ export function AccountPage() {
                         onChange={(e) =>
                           setAddrForm({ ...addrForm, state: e.target.value })
                         }
-                        className="h-11 border border-hairline bg-white px-3 text-[13px]"
+                        className="h-12 border border-hairline bg-white px-3.5 text-[15px]"
                       />
                       <input
                         type="text"
@@ -795,10 +799,10 @@ export function AccountPage() {
                             postalCode: e.target.value,
                           })
                         }
-                        className="h-11 border border-hairline bg-white px-3 text-[13px]"
+                        className="h-12 border border-hairline bg-white px-3.5 text-[15px]"
                       />
                     </div>
-                    <label className="inline-flex items-center gap-2 text-[12px]">
+                    <label className="inline-flex items-center gap-2.5 text-[14px]">
                       <input
                         type="checkbox"
                         checked={addrForm.isDefault}
@@ -827,11 +831,11 @@ export function AccountPage() {
                   {addresses.map((addr) => (
                     <div
                       key={addr.id}
-                      className="flex flex-col justify-between bg-beige-surface p-5 text-[12px]"
+                      className="flex flex-col justify-between border border-hairline/70 bg-beige-surface p-6 text-[15px] leading-relaxed"
                     >
                       <div>
                         {addr.isDefault && (
-                          <p className="mb-2 text-[9px] font-semibold tracking-[0.16em] text-gold uppercase">
+                          <p className="mb-2 text-[11px] font-semibold tracking-[0.14em] text-maroon uppercase">
                             DEFAULT ADDRESS
                           </p>
                         )}
@@ -844,7 +848,7 @@ export function AccountPage() {
                         </p>
                         <p className="mt-1 text-muted">{addr.phone}</p>
                       </div>
-                      <div className="mt-4 flex gap-4 text-[10px] font-semibold tracking-[0.14em] uppercase">
+                      <div className="mt-4 flex gap-4 text-[12px] font-semibold tracking-[0.14em] uppercase">
                         {!addr.isDefault && (
                           <button
                             type="button"
@@ -869,15 +873,15 @@ export function AccountPage() {
             )}
 
             {activeTab === 'profile' && (
-              <div className="max-w-[520px]">
-                <h2 className="border-b border-hairline pb-4 font-serif text-[30px] font-normal text-ink">
+              <div className="max-w-[540px]">
+                <h2 className="border-b border-hairline pb-4 font-serif text-[32px] font-normal text-ink md:text-[34px]">
                   Profile details
                 </h2>
                 <form onSubmit={handleSaveProfile} className="mt-6 space-y-5">
                   <div>
                     <label
                       htmlFor="profile-name"
-                      className="block text-[10px] font-semibold tracking-[0.16em] text-ink uppercase"
+                      className="block text-[12px] font-semibold tracking-[0.14em] text-ink uppercase"
                     >
                       FULL NAME *
                     </label>
@@ -887,13 +891,13 @@ export function AccountPage() {
                       required
                       value={profileName}
                       onChange={(e) => setProfileName(e.target.value)}
-                      className="mt-2 h-[52px] w-full border border-hairline bg-white px-4 text-[13px] text-ink focus:border-maroon focus:outline-none"
+                      className="mt-2 h-[52px] w-full border border-hairline bg-white px-4 text-[15px] text-ink focus:border-maroon focus:outline-none"
                     />
                   </div>
                   <div>
                     <label
                       htmlFor="profile-email"
-                      className="block text-[10px] font-semibold tracking-[0.16em] text-ink uppercase"
+                      className="block text-[12px] font-semibold tracking-[0.14em] text-ink uppercase"
                     >
                       EMAIL ADDRESS (GOOGLE ACCOUNT)
                     </label>
@@ -902,13 +906,13 @@ export function AccountPage() {
                       type="email"
                       disabled
                       value={user?.email ?? ''}
-                      className="mt-2 h-[52px] w-full cursor-not-allowed border border-hairline bg-beige-surface px-4 text-[13px] text-muted"
+                      className="mt-2 h-[52px] w-full cursor-not-allowed border border-hairline bg-beige-surface px-4 text-[15px] text-muted"
                     />
                   </div>
                   <div>
                     <label
                       htmlFor="profile-phone"
-                      className="block text-[10px] font-semibold tracking-[0.16em] text-ink uppercase"
+                      className="block text-[12px] font-semibold tracking-[0.14em] text-ink uppercase"
                     >
                       PHONE NUMBER
                     </label>
@@ -918,7 +922,7 @@ export function AccountPage() {
                       value={profilePhone}
                       onChange={(e) => setProfilePhone(e.target.value)}
                       placeholder="+91 98765 43210"
-                      className="mt-2 h-[52px] w-full border border-hairline bg-white px-4 text-[13px] text-ink focus:border-maroon focus:outline-none"
+                      className="mt-2 h-[52px] w-full border border-hairline bg-white px-4 text-[15px] text-ink focus:border-maroon focus:outline-none"
                     />
                   </div>
                   <button

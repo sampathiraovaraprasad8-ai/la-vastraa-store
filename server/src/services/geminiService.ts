@@ -101,10 +101,22 @@ async function generateStructuredJson<T>(options: {
   throw formatGeminiError(lastError);
 }
 
+export type GarmentTypeId =
+  | 'saree'
+  | 'salwar'
+  | 'kurta'
+  | 'lehenga'
+  | 'fusion'
+  | 'addon';
+
 export interface AnalyzedSareeDraft {
+  garmentType: GarmentTypeId;
+  subCategory: string;
+  subtitle: string;
   title: string;
   fabric: string;
   weave: string;
+  stylingDetails: string;
   colorName: string;
   colorHex: string;
   careInstructions: string;
@@ -115,20 +127,39 @@ export interface AnalyzedSareeDraft {
   badge: string;
 }
 
+const VALID_GARMENT_TYPES: GarmentTypeId[] = [
+  'saree',
+  'salwar',
+  'kurta',
+  'lehenga',
+  'fusion',
+  'addon',
+];
+
 export async function analyzeSareePhotos(
   images: { base64: string; mimeType: string }[],
   hint?: string,
 ): Promise<AnalyzedSareeDraft> {
   const prompt = [
-    'You are the master textile archivist and merchandiser for LA VASTRAA (Lakshmi Vastraa), an Indian luxury handloom saree boutique in Visakhapatnam.',
-    'Analyze the uploaded saree images (showing full drape, zari border, and/or pallu) and generate an accurate luxury catalog entry.',
+    'You are the master textile archivist and womenswear merchandiser for LA VASTRAA (Lakshmi Vastraa), an Indian luxury boutique.',
+    'Analyze the uploaded garment images and identify the exact outfit type and craft details.',
     hint ? `Admin note: ${hint}` : '',
+    'Supported garmentType values (choose exact lowercase key):',
+    '- "saree": Sarees & Drapes (Silk, Cotton/Handloom, Party, Pre-draped, Pant-style, Half-sarees)',
+    '- "salwar": Salwar Kameez & Suit Sets (Straight-cut, Anarkali, Patiala, Palazzo, Sharara, Gharara, Churidar, Pakistani long suits, Unstitched suit materials)',
+    '- "kurta": Kurtas & Kurtis (Straight, A-line, Flared/Frock, Short, Asymmetric/High-low, Kaftan, Front/Side-slit, Co-ord sets)',
+    '- "lehenga": Lehengas & Skirts (Bridal lehengas, Festive/Party lehengas, Chaniya Choli, Crop top & skirt sets, Ethnic maxi skirts)',
+    '- "fusion": Indo-Western & Fusion Wear (Ethnic evening gowns, Cape sets, Jacket & shrug sets, Dhoti pant sets, Ethnic jumpsuits, Embroidered maxi/midi dresses)',
+    '- "addon": Blouses, Bottoms & Add-Ons (Readymade blouses, Unstitched blouse pieces, Palazzos/Shararas/Leggings, Dupattas & stoles, Petticoats/shapewear)',
     'Rules:',
-    '- Return a refined English title and a rich 2-3 sentence English catalog description.',
-    '- Return descriptionTe written naturally in Telugu script summarizing weave, zari craft, and occasion appeal.',
+    '- Pick the matching garmentType and a concise subCategory name (e.g. "Anarkali Suit", "Bridal Zardozi Lehenga", "Kanjivaram Silk Saree", "Cape Set", "Readymade Blouse").',
+    '- Return a short uppercase subtitle (e.g., "ANARKALI SUIT SET", "HANDWOVEN SILK", "BRIDAL LEHENGA", "CO-ORD KURTA SET").',
+    '- Return stylingDetails describing included pieces/fit (e.g., for saree: blouse piece length; for salwar/lehenga: bottom & dupatta details; for kurta/fusion: sleeve, cut & fit details).',
+    '- Return a refined English title and a rich 2-3 sentence English catalog description tailored to that exact garment.',
+    '- Return descriptionTe written naturally in Telugu script summarizing the garment silhouette, craft, and occasion appeal.',
     '- Pick shaderPreset strictly from: "silk", "organza", or "cotton" based on fabric luster and sheerness.',
-    '- Pick a crisp 1-3 word uppercase badge (e.g., "BRIDAL HEIRLOOM", "PURE ZARI", "LIMITED WEAVE").',
-    '- Pick an accurate hex color (#RRGGBB) representing the primary saree body tone.',
+    '- Pick a crisp 1-3 word uppercase badge (e.g., "BRIDAL HEIRLOOM", "FESTIVE EDIT", "NEW ARRIVAL").',
+    '- Pick an accurate hex color (#RRGGBB) representing the primary outfit body tone.',
   ]
     .filter(Boolean)
     .join('\n');
@@ -151,9 +182,13 @@ export async function analyzeSareePhotos(
     responseJsonSchema: {
       type: Type.OBJECT,
       properties: {
+        garmentType: { type: Type.STRING },
+        subCategory: { type: Type.STRING },
+        subtitle: { type: Type.STRING },
         title: { type: Type.STRING },
         fabric: { type: Type.STRING },
         weave: { type: Type.STRING },
+        stylingDetails: { type: Type.STRING },
         colorName: { type: Type.STRING },
         colorHex: { type: Type.STRING },
         careInstructions: { type: Type.STRING },
@@ -164,9 +199,13 @@ export async function analyzeSareePhotos(
         badge: { type: Type.STRING },
       },
       required: [
+        'garmentType',
+        'subCategory',
+        'subtitle',
         'title',
         'fabric',
         'weave',
+        'stylingDetails',
         'colorName',
         'colorHex',
         'careInstructions',
@@ -179,6 +218,11 @@ export async function analyzeSareePhotos(
     },
   });
 
+  const normalizedType = VALID_GARMENT_TYPES.includes(
+    parsed.garmentType as GarmentTypeId,
+  )
+    ? (parsed.garmentType as GarmentTypeId)
+    : 'saree';
   const preset =
     parsed.shaderPreset === 'organza' || parsed.shaderPreset === 'cotton'
       ? parsed.shaderPreset
@@ -188,9 +232,14 @@ export async function analyzeSareePhotos(
     : '#4A1420';
 
   return {
-    title: parsed.title?.trim() || 'Artisan Heritage Saree',
+    garmentType: normalizedType,
+    subCategory: parsed.subCategory?.trim() || 'Couture Edit',
+    subtitle: (parsed.subtitle?.trim() || 'HANDCRAFTED COUTURE').toUpperCase().slice(0, 60),
+    title: parsed.title?.trim() || 'Artisan Heritage Ensemble',
     fabric: parsed.fabric?.trim() || '100% Pure Mulberry Silk',
-    weave: parsed.weave?.trim() || 'Handwoven Zari',
+    weave: parsed.weave?.trim() || 'Handcrafted Zari & Embroidery',
+    stylingDetails:
+      parsed.stylingDetails?.trim() || 'Tailored boutique finish with matching accent detailing',
     colorName: parsed.colorName?.trim() || 'Royal Maroon',
     colorHex: safeHex,
     careInstructions:
@@ -202,7 +251,7 @@ export async function analyzeSareePhotos(
           .filter(Boolean)
       : ['Wedding', 'Festive'],
     description:
-      parsed.description?.trim() || 'Handwoven silk saree crafted with heirloom zari.',
+      parsed.description?.trim() || 'Handcrafted Indian couture garment designed for celebratory occasions.',
     descriptionTe: parsed.descriptionTe?.trim() || '',
     shaderPreset: preset,
     badge: (parsed.badge?.trim() || 'ARTISAN PICK').toUpperCase().slice(0, 32),

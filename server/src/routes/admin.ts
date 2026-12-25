@@ -25,9 +25,29 @@ const safeImageUrlSchema = z
     'Image URL must be a relative path (/) or http(s) URL.',
   );
 
+const optionalImageUrlSchema = z
+  .union([safeImageUrlSchema, z.literal('')])
+  .optional()
+  .nullable()
+  .transform((v) => (v && v.length > 0 ? v : null));
+
 const productImageInputSchema = z.object({
   url: safeImageUrlSchema,
   altText: z.string().trim().max(200).optional().default('La Vastraa Saree'),
+});
+
+const sizeChartRowSchema = z.object({
+  size: z.string().trim().min(1).max(30),
+  bust: z.string().trim().max(30).optional().default(''),
+  waist: z.string().trim().max(30).optional().default(''),
+  hip: z.string().trim().max(30).optional().default(''),
+  length: z.string().trim().max(30).optional().default(''),
+});
+
+const sizeChartSchema = z.object({
+  unit: z.enum(['IN', 'CM']).default('IN'),
+  rows: z.array(sizeChartRowSchema).max(12),
+  note: z.string().trim().max(240).optional().default(''),
 });
 
 const createProductSchema = z.object({
@@ -63,7 +83,22 @@ const createProductSchema = z.object({
     .string()
     .trim()
     .regex(/^#[0-9A-Fa-f]{6}$/, 'Color hex must be #RRGGBB.'),
+  garmentType: z
+    .enum(['saree', 'salwar', 'kurta', 'lehenga', 'fusion', 'addon'])
+    .optional()
+    .default('saree'),
+  subCategory: z
+    .string()
+    .trim()
+    .max(100)
+    .optional()
+    .nullable()
+    .transform((v) => (v && v.length > 0 ? v : null)),
   shaderPreset: z.enum(['silk', 'organza', 'cotton']).optional().default('silk'),
+  bodyTextureUrl: optionalImageUrlSchema,
+  borderTextureUrl: optionalImageUrlSchema,
+  palluTextureUrl: optionalImageUrlSchema,
+  sizeChartJson: sizeChartSchema.optional().nullable(),
   occasionTags: z.array(z.string().trim().min(1).max(40)).max(8).optional().default([]),
   priceInr: z.coerce.number().int().min(500).max(5000000),
   stockCount: z.coerce.number().int().min(0).max(10000),
@@ -286,7 +321,15 @@ adminRouter.post(
         blouseDetails: data.blouseDetails,
         colorName: data.colorName,
         colorHex: data.colorHex,
+        garmentType: data.garmentType,
+        subCategory: data.subCategory ?? null,
         shaderPreset: data.shaderPreset,
+        bodyTextureUrl: data.bodyTextureUrl ?? null,
+        borderTextureUrl: data.borderTextureUrl ?? null,
+        palluTextureUrl: data.palluTextureUrl ?? null,
+        sizeChartJson: data.sizeChartJson
+          ? (data.sizeChartJson as Prisma.InputJsonValue)
+          : Prisma.DbNull,
         occasionTags: data.occasionTags,
         priceInr: data.priceInr,
         stockCount: data.stockCount,
@@ -354,8 +397,30 @@ adminRouter.patch(
             ? { colorName: data.colorName }
             : {}),
           ...(data.colorHex !== undefined ? { colorHex: data.colorHex } : {}),
+          ...(data.garmentType !== undefined
+            ? { garmentType: data.garmentType }
+            : {}),
+          ...(data.subCategory !== undefined
+            ? { subCategory: data.subCategory }
+            : {}),
           ...(data.shaderPreset !== undefined
             ? { shaderPreset: data.shaderPreset }
+            : {}),
+          ...(data.bodyTextureUrl !== undefined
+            ? { bodyTextureUrl: data.bodyTextureUrl }
+            : {}),
+          ...(data.borderTextureUrl !== undefined
+            ? { borderTextureUrl: data.borderTextureUrl }
+            : {}),
+          ...(data.palluTextureUrl !== undefined
+            ? { palluTextureUrl: data.palluTextureUrl }
+            : {}),
+          ...(data.sizeChartJson !== undefined
+            ? {
+                sizeChartJson: data.sizeChartJson
+                  ? (data.sizeChartJson as Prisma.InputJsonValue)
+                  : Prisma.DbNull,
+              }
             : {}),
           ...(data.occasionTags !== undefined
             ? { occasionTags: data.occasionTags }

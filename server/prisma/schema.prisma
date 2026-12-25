@@ -107,7 +107,13 @@ model Product {
   blouseDetails     String
   colorName         String
   colorHex          String
+  garmentType       String             @default("saree")
+  subCategory       String?
   shaderPreset      String             @default("silk")
+  bodyTextureUrl    String?
+  borderTextureUrl  String?
+  palluTextureUrl   String?
+  sizeChartJson     Json?
   occasionTags      String[]           @default([])
   priceInr          Int
   stockCount        Int                @default(0)

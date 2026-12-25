@@ -2,13 +2,27 @@ import { useEffect, useState } from 'react';
 import { Sparkles } from 'lucide-react';
 import { apiFetch } from '../../lib/api';
 import { formatInr } from '../../lib/format';
-import { Product } from '../../types/store';
+import { Product, SizeChartData } from '../../types/store';
+import {
+  GARMENT_CONFIG,
+  GARMENT_TYPES,
+  GarmentType,
+  getDefaultSizeChartForGarment,
+  inferGarmentTypeFromCategorySlug,
+  inferGarmentTypeFromProduct,
+  normalizeGarmentType,
+} from '../../lib/garments';
+import { SizeChartEditor } from '../../components/admin/SizeChartEditor';
 import { AdminCategory } from './adminTypes';
 
 interface AiCatalogDraft {
+  garmentType?: GarmentType;
+  subCategory?: string;
+  subtitle?: string;
   title: string;
   fabric: string;
   weave: string;
+  stylingDetails?: string;
   colorName: string;
   colorHex: string;
   careInstructions: string;
@@ -62,7 +76,9 @@ export function AdminProductsView({
     blouseDetails: 'Includes 0.9m unstitched silk blouse piece',
     colorName: 'Royal Maroon',
     colorHex: '#4A1420',
-    shaderPreset: 'silk' as 'silk' | 'organza' | 'cotton',
+    garmentType: 'saree' as GarmentType,
+    subCategory: '',
+    sizeChartJson: getDefaultSizeChartForGarment('saree') as SizeChartData | null,
     occasionTagsInput: '',
     priceInr: 24800,
     stockCount: 5,
@@ -123,7 +139,9 @@ export function AdminProductsView({
       blouseDetails: 'Includes 0.9m unstitched silk blouse piece',
       colorName: 'Royal Maroon',
       colorHex: '#4A1420',
-      shaderPreset: 'silk',
+      garmentType: 'saree',
+      subCategory: '',
+      sizeChartJson: getDefaultSizeChartForGarment('saree'),
       occasionTagsInput: '',
       priceInr: 24800,
       stockCount: 5,
@@ -155,10 +173,9 @@ export function AdminProductsView({
       blouseDetails: p.blouseDetails,
       colorName: p.colorName,
       colorHex: p.colorHex,
-      shaderPreset:
-        p.shaderPreset === 'organza' || p.shaderPreset === 'cotton'
-          ? p.shaderPreset
-          : 'silk',
+      garmentType: inferGarmentTypeFromProduct(p),
+      subCategory: p.subCategory ?? '',
+      sizeChartJson: p.sizeChartJson ?? null,
       occasionTagsInput: (p.occasionTags ?? []).join(', '),
       priceInr: p.priceInr,
       stockCount: p.stockCount,
@@ -229,19 +246,35 @@ export function AdminProductsView({
       });
 
       const d = res.draft;
+      const detectedType = normalizeGarmentType(d.garmentType);
+      const detectedCategory = categories.find(
+        (c) => c.slug === GARMENT_CONFIG[detectedType].categorySlug,
+      );
       setForm((prev) => ({
         ...prev,
+        garmentType: detectedType,
+        subCategory: d.subCategory || prev.subCategory,
+        subtitle: d.subtitle || GARMENT_CONFIG[detectedType].defaultSubtitle,
+        categoryId: detectedCategory?.id || prev.categoryId,
         title: d.title || prev.title,
         slug: editingId ? prev.slug : slugify(d.title || prev.title),
         badge: d.badge || prev.badge,
         fabric: d.fabric || prev.fabric,
         weave: d.weave || prev.weave,
+        blouseDetails:
+          d.stylingDetails ||
+          (editingId
+            ? prev.blouseDetails
+            : GARMENT_CONFIG[detectedType].detailDefaultValue),
         colorName: d.colorName || prev.colorName,
         colorHex: d.colorHex || prev.colorHex,
         careInstructions: d.careInstructions || prev.careInstructions,
         description: d.description || prev.description,
         descriptionTe: d.descriptionTe || prev.descriptionTe,
-        shaderPreset: d.shaderPreset || prev.shaderPreset,
+        sizeChartJson:
+          editingId || prev.sizeChartJson
+            ? prev.sizeChartJson
+            : getDefaultSizeChartForGarment(detectedType),
         occasionTagsInput: d.occasionTags.join(', '),
         imageUrls:
           res.uploadedUrls.length > 0
@@ -249,7 +282,7 @@ export function AdminProductsView({
             : prev.imageUrls,
       }));
       setMessage(
-        'AI auto-filled catalog fields and bilingual descriptions from your saree photos. Review before saving.',
+        `AI detected ${GARMENT_CONFIG[detectedType].label}${d.subCategory ? ` (${d.subCategory})` : ''} and auto-filled catalog details. Review before saving.`,
       );
     } catch (err: unknown) {
       setError(
@@ -287,7 +320,14 @@ export function AdminProductsView({
         blouseDetails: form.blouseDetails,
         colorName: form.colorName,
         colorHex: form.colorHex,
-        shaderPreset: form.shaderPreset,
+        garmentType: form.garmentType,
+        subCategory: form.subCategory.trim() || null,
+        sizeChartJson: form.sizeChartJson
+          ? {
+              ...form.sizeChartJson,
+              rows: form.sizeChartJson.rows.filter((r) => r.size.trim().length > 0),
+            }
+          : null,
         occasionTags: parsedTags,
         priceInr: Number(form.priceInr),
         stockCount: Number(form.stockCount),
@@ -360,8 +400,8 @@ export function AdminProductsView({
             Products
           </h1>
           <p className="mt-1 text-[13px] text-muted">
-            Add sarees, upload product imagery, manage pricing, and control
-            publication visibility.
+            Add sarees, suits, kurtis, lehengas, fusion outfits &amp; add-ons,
+            upload imagery, and manage pricing &amp; stock.
           </p>
         </div>
         <button
@@ -369,7 +409,7 @@ export function AdminProductsView({
           onClick={() => (showForm ? setShowForm(false) : openCreate())}
           className="vasanthi-btn-primary cursor-pointer"
         >
-          {showForm ? 'CLOSE FORM' : '+ ADD SAREE'}
+          {showForm ? 'CLOSE FORM' : '+ ADD PRODUCT'}
         </button>
       </div>
 
@@ -396,8 +436,68 @@ export function AdminProductsView({
           className="space-y-5 border border-hairline bg-white p-6"
         >
           <h2 className="font-serif text-[26px] text-ink">
-            {editingId ? 'Edit Saree' : 'New Saree'}
+            {editingId
+              ? `Edit ${GARMENT_CONFIG[form.garmentType].singularNoun}`
+              : `New ${GARMENT_CONFIG[form.garmentType].label}`}
           </h2>
+
+          {/* Dynamic Garment Type & Sub-Style Selector */}
+          <div className="grid grid-cols-1 gap-4 border border-hairline bg-beige-surface/65 p-4 md:grid-cols-2">
+            <div>
+              <label className="block text-[10px] font-semibold tracking-[0.14em] text-maroon uppercase">
+                GARMENT TYPE (CONTROLS SIZE OPTIONS &amp; SIZE CHART) *
+              </label>
+              <select
+                value={form.garmentType}
+                onChange={(e) => {
+                  const nextType = e.target.value as GarmentType;
+                  const meta = GARMENT_CONFIG[nextType];
+                  const matchingCategory = categories.find(
+                    (c) => c.slug === meta.categorySlug,
+                  );
+                  setForm((prev) => ({
+                    ...prev,
+                    garmentType: nextType,
+                    categoryId: matchingCategory?.id || prev.categoryId,
+                    subtitle: editingId ? prev.subtitle : meta.defaultSubtitle,
+                    blouseDetails: editingId
+                      ? prev.blouseDetails
+                      : meta.detailDefaultValue,
+                    ...(editingId
+                      ? {}
+                      : { sizeChartJson: getDefaultSizeChartForGarment(nextType) }),
+                  }));
+                }}
+                className="mt-1.5 h-11 w-full border border-hairline bg-white px-3 text-[12px] font-medium"
+              >
+                {GARMENT_TYPES.map((t) => (
+                  <option key={t} value={t}>
+                    {GARMENT_CONFIG[t].label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-[10px] font-semibold tracking-[0.14em] uppercase">
+                STYLE / SUB-CATEGORY
+              </label>
+              <input
+                type="text"
+                list="garment-substyle-options"
+                value={form.subCategory}
+                onChange={(e) =>
+                  setForm({ ...form, subCategory: e.target.value })
+                }
+                placeholder={`e.g. ${GARMENT_CONFIG[form.garmentType].subCategories[0]}`}
+                className="mt-1.5 h-11 w-full border border-hairline bg-white px-3 text-[12px]"
+              />
+              <datalist id="garment-substyle-options">
+                {GARMENT_CONFIG[form.garmentType].subCategories.map((sub) => (
+                  <option key={sub} value={sub} />
+                ))}
+              </datalist>
+            </div>
+          </div>
 
           {/* Admin-Only Photo-to-Catalog AI Auto-Fill */}
           <div className="border border-gold/50 bg-ivory p-4">
@@ -405,16 +505,17 @@ export function AdminProductsView({
               <div>
                 <p className="inline-flex items-center gap-1.5 text-[10px] font-semibold tracking-[0.16em] text-maroon uppercase">
                   <Sparkles size={13} className="text-gold" />
-                  PHOTO-TO-CATALOG AI AUTO-FILL (2–3 PHOTOS)
+                  PHOTO-TO-CATALOG AI AUTO-FILL (ANY WOMENSWEAR)
                 </p>
                 <p className="mt-1 text-[11px] text-muted">
-                  Upload full, border, and pallu photos — AI generates weave details,
-                  English + Telugu descriptions, occasion tags, and 3D fabric shader preset for your review.
+                  Upload 1–3 garment photos — AI detects whether it is a Saree,
+                  Salwar Suit, Kurti, Lehenga, Fusion Gown, or Blouse, and fills
+                  English + Telugu catalog descriptions and occasion tags for your review.
                 </p>
               </div>
               <label className="inline-flex cursor-pointer items-center gap-2 border border-maroon bg-maroon px-4 py-2 text-[10px] font-semibold tracking-[0.14em] text-ivory uppercase transition-colors hover:bg-maroon-hover">
                 <Sparkles size={12} />
-                {analyzingAi ? 'ANALYZING PHOTOS…' : 'ANALYZE SAREE PHOTOS'}
+                {analyzingAi ? 'ANALYZING PHOTOS…' : 'ANALYZE GARMENT PHOTOS'}
                 <input
                   type="file"
                   accept="image/jpeg,image/png,image/webp"
@@ -429,7 +530,7 @@ export function AdminProductsView({
               type="text"
               value={aiHint}
               onChange={(e) => setAiHint(e.target.value)}
-              placeholder="Optional curator note (e.g., Pure Dharmavaram wedding pattu, temple zari)"
+              placeholder="Optional curator note (e.g., Floor-length georgette Anarkali, Kanjivaram bridal saree)"
               className="mt-3 h-9 w-full border border-hairline bg-white px-3 text-[12px]"
             />
           </div>
@@ -473,9 +574,39 @@ export function AdminProductsView({
               <select
                 required
                 value={form.categoryId}
-                onChange={(e) =>
-                  setForm({ ...form, categoryId: e.target.value })
-                }
+                onChange={(e) => {
+                  const nextCatId = e.target.value;
+                  const cat = categories.find((c) => c.id === nextCatId);
+                  const inferred = cat
+                    ? inferGarmentTypeFromCategorySlug(cat.slug)
+                    : form.garmentType;
+                  const isDedicatedCategory = Boolean(
+                    cat &&
+                      [
+                        'sarees-drapes',
+                        'salwar-suit-sets',
+                        'kurtas-kurtis',
+                        'lehengas-skirts',
+                        'indo-western-fusion',
+                        'blouses-bottoms-addons',
+                      ].includes(cat.slug),
+                  );
+                  setForm((prev) => ({
+                    ...prev,
+                    categoryId: nextCatId,
+                    ...(isDedicatedCategory
+                      ? {
+                          garmentType: inferred,
+                          ...(editingId
+                            ? {}
+                            : {
+                                sizeChartJson:
+                                  getDefaultSizeChartForGarment(inferred),
+                              }),
+                        }
+                      : {}),
+                  }));
+                }}
                 className="mt-1.5 h-11 w-full border border-hairline bg-white px-3 text-[12px]"
               >
                 {categories.map((c) => (
@@ -517,7 +648,7 @@ export function AdminProductsView({
             />
           </div>
 
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div>
               <label className="block text-[10px] font-semibold tracking-[0.14em] uppercase">
                 EDITORIAL BADGE (OPTIONAL)
@@ -526,28 +657,9 @@ export function AdminProductsView({
                 type="text"
                 value={form.badge}
                 onChange={(e) => setForm({ ...form, badge: e.target.value })}
-                placeholder="e.g. SIGNATURE DRAPE"
+                placeholder="e.g. SIGNATURE PIECE"
                 className="mt-1.5 h-11 w-full border border-hairline px-3 text-[12px]"
               />
-            </div>
-            <div>
-              <label className="block text-[10px] font-semibold tracking-[0.14em] uppercase">
-                3D FABRIC SHADER PRESET *
-              </label>
-              <select
-                value={form.shaderPreset}
-                onChange={(e) =>
-                  setForm({
-                    ...form,
-                    shaderPreset: e.target.value as 'silk' | 'organza' | 'cotton',
-                  })
-                }
-                className="mt-1.5 h-11 w-full border border-hairline bg-white px-3 text-[12px]"
-              >
-                <option value="silk">Silk (Lustrous Sheen)</option>
-                <option value="organza">Organza (Sheer Tissue Glow)</option>
-                <option value="cotton">Cotton (Crisp Handloom Matte)</option>
-              </select>
             </div>
             <div>
               <label className="block text-[10px] font-semibold tracking-[0.14em] uppercase">
@@ -663,7 +775,7 @@ export function AdminProductsView({
             </div>
             <div>
               <label className="block text-[10px] font-semibold tracking-[0.14em] uppercase">
-                BLOUSE DETAILS *
+                {GARMENT_CONFIG[form.garmentType].detailFieldLabel}
               </label>
               <input
                 type="text"
@@ -748,6 +860,14 @@ export function AdminProductsView({
               ))}
             </div>
           </div>
+
+          <SizeChartEditor
+            garmentType={form.garmentType}
+            value={form.sizeChartJson}
+            onChange={(nextChart) =>
+              setForm((prev) => ({ ...prev, sizeChartJson: nextChart }))
+            }
+          />
 
           <div className="flex flex-wrap gap-6 text-[12px]">
             <label className="inline-flex cursor-pointer items-center gap-2">

@@ -50,12 +50,16 @@ export function configurePassport(): void {
         clientID: env.GOOGLE_CLIENT_ID,
         clientSecret: env.GOOGLE_CLIENT_SECRET,
         callbackURL: env.GOOGLE_CALLBACK_URL,
+        state: true,
       },
       async (_accessToken, _refreshToken, profile, done) => {
         try {
-          const emailObj =
-            profile.emails?.find((e) => e.verified) ?? profile.emails?.[0];
-          const email = emailObj?.value?.trim().toLowerCase();
+          const verifiedEmail =
+            profile.emails?.find((e) => e.verified === true)?.value ??
+            (profile._json?.email_verified === true
+              ? profile._json.email
+              : undefined);
+          const email = verifiedEmail?.trim().toLowerCase();
 
           if (!email) {
             done(new Error('Google account did not return a verified email.'));

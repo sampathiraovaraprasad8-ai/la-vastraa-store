@@ -2,6 +2,68 @@ import { useEffect, useState } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { apiFetch } from '../lib/api';
+import { formatInr } from '../lib/format';
+import { Product } from '../types/store';
+
+interface ShowcaseCard {
+  id: string;
+  slug: string;
+  title: string;
+  subtitle: string;
+  priceInr: number;
+  image: string;
+}
+
+const FALLBACK_SHOWCASE_SAREES: ShowcaseCard[] = [
+  {
+    id: 'signin-saree-1',
+    slug: 'kumud-silk-saree',
+    title: 'Kumud Silk Saree',
+    subtitle: 'Royal Maroon Zari',
+    priceInr: 24800,
+    image: '/images/saree-maroon-kumud.png',
+  },
+  {
+    id: 'signin-saree-2',
+    slug: 'sitara-tissue-silk',
+    title: 'Sitara Tissue Silk',
+    subtitle: 'Champagne Gold',
+    priceInr: 21500,
+    image: '/images/saree-ivory-sitara.png',
+  },
+  {
+    id: 'signin-saree-3',
+    slug: 'madhavi-kanjivaram',
+    title: 'Madhavi Kanjivaram',
+    subtitle: 'Regal Emerald Silk',
+    priceInr: 32000,
+    image: '/images/saree-emerald-madhavi.png',
+  },
+  {
+    id: 'signin-saree-4',
+    slug: 'gulabi-silk-saree',
+    title: 'Gulabi Silk Saree',
+    subtitle: 'Rosewood Blush Silk',
+    priceInr: 19800,
+    image: '/images/saree-rose-gulabi.png',
+  },
+  {
+    id: 'signin-saree-5',
+    slug: 'kumud-silk-saree',
+    title: 'Lotus Blouse Craft',
+    subtitle: 'Hand-Embroidered Back',
+    priceInr: 24800,
+    image: '/images/hero-couture-lotus-back.jpg',
+  },
+  {
+    id: 'signin-saree-6',
+    slug: 'madhavi-kanjivaram',
+    title: 'Heirloom Zari Weave',
+    subtitle: 'Pure Mulberry Couture',
+    priceInr: 32000,
+    image: '/images/hero-couture-zari-macro.jpg',
+  },
+];
 
 const ERROR_MESSAGES: Record<string, string> = {
   oauth_failed:
@@ -16,6 +78,9 @@ export function SignInPage() {
   const { user, loading } = useAuth();
   const [searchParams] = useSearchParams();
   const [oauthConfigured, setOauthConfigured] = useState<boolean | null>(null);
+  const [showcaseSarees, setShowcaseSarees] = useState<ShowcaseCard[]>(
+    FALLBACK_SHOWCASE_SAREES,
+  );
 
   const rawNext = searchParams.get('next') ?? '/account';
   const safeNext =
@@ -31,10 +96,31 @@ export function SignInPage() {
       .catch(() => {
         if (active) setOauthConfigured(null);
       });
+
+    apiFetch<{ products: Product[] }>('/api/products?sort=newest&limit=8')
+      .then((res) => {
+        if (!active || !res.products || res.products.length < 4) return;
+        const mapped: ShowcaseCard[] = res.products.map((p) => ({
+          id: p.id,
+          slug: p.slug,
+          title: p.title,
+          subtitle: p.category?.name ?? p.fabric,
+          priceInr: p.priceInr,
+          image: p.images[0]?.url ?? '/images/saree-maroon-kumud.png',
+        }));
+        setShowcaseSarees(mapped);
+      })
+      .catch(() => {
+        // Keep curated fallback showcase cards
+      });
+
     return () => {
       active = false;
     };
   }, []);
+
+  const leftColumnCards = showcaseSarees.filter((_, idx) => idx % 2 === 0);
+  const rightColumnCards = showcaseSarees.filter((_, idx) => idx % 2 === 1);
 
   if (!loading && user) {
     return <Navigate to={safeNext} replace />;
@@ -46,15 +132,108 @@ export function SignInPage() {
   return (
     <main className="bg-ivory">
       <div className="mx-auto grid max-w-[1440px] grid-cols-1 lg:grid-cols-[650px_1fr]">
-        {/* Left Editorial Photo (Figma 06 Sign in) */}
-        <div className="hidden min-h-[760px] bg-beige-surface lg:block">
-          <img
-            src="/images/saree-ivory-sitara.png"
-            alt="Sitara Ivory Silk Saree editorial portrait"
-            width={650}
-            height={884}
-            className="size-full object-cover object-top"
+        {/* Left Warm Champagne & Ivory Animated Saree Collection Runway */}
+        <div
+          className="group/runway relative hidden h-[780px] overflow-hidden border-r border-hairline/70 bg-beige-surface lg:block"
+          style={{
+            background:
+              'radial-gradient(circle at 28% 20%, rgba(251,248,241,0.98) 0%, rgba(242,235,223,0.96) 52%, rgba(232,221,203,0.98) 100%)',
+          }}
+        >
+          {/* Subtle antique-gold & champagne ambient glows */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-20 -left-20 size-80 rounded-full bg-gold/15 blur-3xl"
           />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-16 -bottom-16 size-96 rounded-full bg-maroon/10 blur-3xl"
+          />
+
+          {/* Dual counter-scrolling vertical saree columns */}
+          <div className="relative z-10 grid h-full grid-cols-2 gap-5 px-7">
+            {[
+              {
+                key: 'l',
+                cards: leftColumnCards,
+                trackClass: 'la-runway-up',
+                offsetClass: '',
+              },
+              {
+                key: 'r',
+                cards: rightColumnCards,
+                trackClass: 'la-runway-down',
+                offsetClass: 'pt-10',
+              },
+            ].map((col) => (
+              <div key={col.key} className={`overflow-hidden ${col.offsetClass}`}>
+                <div
+                  className={`${col.trackClass} flex flex-col gap-5 pb-5 group-hover/runway:[animation-play-state:paused]`}
+                >
+                  {[...col.cards, ...col.cards].map((item, idx) => (
+                    <Link
+                      key={`col-${col.key}-${item.id}-${idx}`}
+                      to={`/product/${item.slug}`}
+                      className="group relative block aspect-[3/4] w-full shrink-0 overflow-hidden rounded-2xl border border-hairline bg-ivory shadow-[0_18px_38px_rgba(46,34,32,0.14)]"
+                    >
+                      <img
+                        src={item.image}
+                        alt={item.title}
+                        loading={idx < 3 ? 'eager' : 'lazy'}
+                        className="size-full object-cover object-top transition-transform duration-700 ease-out group-hover:scale-105"
+                      />
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-ink/85 via-ink/35 to-transparent"
+                      />
+                      <div className="pointer-events-none absolute inset-x-0 bottom-0 p-3.5 text-ivory">
+                        <p className="text-[9px] font-medium tracking-[0.18em] text-gold uppercase">
+                          {item.subtitle}
+                        </p>
+                        <div className="mt-0.5 flex items-baseline justify-between gap-2">
+                          <p className="truncate font-serif text-[17px]">
+                            {item.title}
+                          </p>
+                          <span className="shrink-0 text-[11px] font-medium text-ivory/90">
+                            {formatInr(item.priceInr)}
+                          </span>
+                        </div>
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Warm ivory-champagne edge fades matching storefront background */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 z-20 h-20 bg-gradient-to-b from-[#f6f1e7] via-[#f6f1e7]/70 to-transparent"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-24 bg-gradient-to-t from-[#eae0cf] via-[#eae0cf]/75 to-transparent"
+          />
+
+          {/* Floating frosted brand crest badge */}
+          <div className="pointer-events-none absolute inset-x-0 bottom-5 z-30 flex justify-center">
+            <div className="inline-flex items-center gap-2.5 rounded-full border border-hairline bg-ivory/90 px-4 py-2 shadow-[0_10px_28px_rgba(46,34,32,0.12)] backdrop-blur-md">
+              <img
+                src="/images/la-vastraa-logo.png"
+                alt=""
+                width={26}
+                height={25}
+                className="size-6 object-contain"
+              />
+              <span className="font-serif text-[15px] tracking-[0.12em] text-maroon">
+                La Vastraa
+              </span>
+              <span className="text-[9px] font-semibold tracking-[0.18em] text-gold uppercase">
+                · Silk Archive
+              </span>
+            </div>
+          </div>
         </div>
 
         {/* Right Sign-In Column */}

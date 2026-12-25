@@ -351,4 +351,47 @@
   .la-badge-pop {
     animation: la-badge-pop 340ms cubic-bezier(0.22, 1, 0.36, 1);
   }
+
+  @keyframes la-wheel-expand {
+    0% {
+      opacity: 1;
+      transform: scale(1) translate3d(0, 0, 0);
+    }
+    100% {
+      opacity: 0;
+      transform: scale(1.16) translate3d(0, -10px, 0);
+    }
+  }
+
+  .la-wheel-card-opening {
+    animation: la-wheel-expand 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  @keyframes la-runway-up {
+    0% {
+      transform: translate3d(0, 0, 0);
+    }
+    100% {
+      transform: translate3d(0, -50%, 0);
+    }
+  }
+
+  @keyframes la-runway-down {
+    0% {
+      transform: translate3d(0, -50%, 0);
+    }
+    100% {
+      transform: translate3d(0, 0, 0);
+    }
+  }
+
+  .la-runway-up {
+    animation: la-runway-up 34s linear infinite;
+    will-change: transform;
+  }
+
+  .la-runway-down {
+    animation: la-runway-down 38s linear infinite;
+    will-change: transform;
+  }
 }

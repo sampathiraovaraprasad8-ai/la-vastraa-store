@@ -189,7 +189,7 @@ export function CollectionsPage() {
               onChange={() => updateFilter({ category: null })}
               className="accent-maroon"
             />
-            <span>All sarees</span>
+            <span>All collections</span>
           </label>
           {categories.map((cat) => (
             <label
@@ -338,13 +338,14 @@ export function CollectionsPage() {
           <Link to="/" className="hover:text-maroon">
             HOME
           </Link>{' '}
-          &nbsp;/&nbsp; SAREES
+          &nbsp;/&nbsp; SHOP
         </p>
         <h1 className="mt-3 font-serif text-[40px] font-normal leading-tight text-ink md:text-[54px]">
-          The saree collection
+          Women&apos;s Couture Collection
         </h1>
-        <p className="mt-2 max-w-[620px] text-[14px] text-muted">
-          Discover handwoven silks and timeless drapes for every story.
+        <p className="mt-2 max-w-[660px] text-[14px] text-muted">
+          Explore sarees, salwar suit sets, kurtis, bridal lehengas, Indo-Western
+          gowns, and bespoke separates.
         </p>
 
         <div className="mt-7 border-t border-hairline pt-7">
@@ -395,14 +396,14 @@ export function CollectionsPage() {
             <div>
               <div className="mb-7 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <p className="text-[11px] font-medium tracking-[0.16em] text-muted uppercase">
-                  {total} {total === 1 ? 'SAREE' : 'SAREES'}
+                  {total} {total === 1 ? 'PIECE' : 'PIECES'}
                 </p>
 
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
                   <search>
                     <form onSubmit={handleSearchSubmit} className="flex">
                       <label htmlFor="catalog-search" className="sr-only">
-                        Search sarees
+                        Search collection
                       </label>
                       <input
                         id="catalog-search"
@@ -410,7 +411,7 @@ export function CollectionsPage() {
                         type="search"
                         value={searchInput}
                         onChange={(e) => setSearchInput(e.target.value)}
-                        placeholder="Search sarees"
+                        placeholder="Search sarees, kurtis, suits..."
                         className="h-[42px] w-full border border-hairline bg-white px-3.5 text-[12px] text-ink placeholder:text-muted focus:border-maroon focus:outline-none sm:w-[240px]"
                       />
                       <button

@@ -78,14 +78,14 @@ adminAiRouter.get(
   }),
 );
 
-// 3. Photo-to-Catalog AI (2-3 saree photos -> structured bilingual catalog draft)
+// 3. Photo-to-Catalog AI (1-3 womenswear garment photos -> structured bilingual catalog draft)
 adminAiRouter.post(
-  '/analyze-saree',
+  ['/analyze-saree', '/analyze-garment'],
   uploadProductImages.array('images', 3),
   asyncHandler(async (req, res) => {
     const files = (req.files as Express.Multer.File[] | undefined) ?? [];
     if (files.length === 0) {
-      throw new AppError(400, 'Please upload 1 to 3 saree photos (full, border, pallu) to analyze.');
+      throw new AppError(400, 'Please upload 1 to 3 garment photos to analyze.');
     }
 
     const hint = typeof req.body?.hint === 'string' ? req.body.hint.trim().slice(0, 300) : undefined;

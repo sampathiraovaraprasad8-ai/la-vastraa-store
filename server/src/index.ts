@@ -1,10 +1,11 @@
 import { createApp } from './app.js';
 import { prisma } from './config/db.js';
 import { env } from './config/env.js';
-import { seedCatalogData } from './config/seedCatalog.js';
+import { ensureCoreCategories, seedCatalogData } from './config/seedCatalog.js';
 
 async function bootstrapCatalogIfEmpty() {
   try {
+    await ensureCoreCategories(prisma);
     const productCount = await prisma.product.count();
     if (productCount === 0) {
       console.log('Empty catalog detected — seeding initial La Vastraa collection...');

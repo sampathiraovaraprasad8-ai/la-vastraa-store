@@ -15,18 +15,34 @@ categoriesRouter.get(
             products: { where: { isPublished: true } },
           },
         },
+        products: {
+          where: { isPublished: true },
+          orderBy: [{ isNewArrival: 'desc' }, { createdAt: 'desc' }],
+          take: 1,
+          select: {
+            images: {
+              orderBy: { sortOrder: 'asc' },
+              take: 1,
+              select: { url: true },
+            },
+          },
+        },
       },
     });
 
     res.json({
-      categories: categories.map((cat) => ({
-        id: cat.id,
-        name: cat.name,
-        slug: cat.slug,
-        description: cat.description,
-        imageUrl: cat.imageUrl,
-        productCount: cat._count.products,
-      })),
+      categories: categories.map((cat) => {
+        const latestProductImage = cat.products[0]?.images[0]?.url ?? null;
+        return {
+          id: cat.id,
+          name: cat.name,
+          slug: cat.slug,
+          description: cat.description,
+          imageUrl: latestProductImage ?? cat.imageUrl,
+          latestProductImage,
+          productCount: cat._count.products,
+        };
+      }),
     });
   }),
 );

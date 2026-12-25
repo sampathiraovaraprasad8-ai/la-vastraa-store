@@ -21,34 +21,51 @@ if (fs.existsSync(rootEnvPath)) {
 
 const renderExternalUrl = process.env.RENDER_EXTERNAL_URL?.trim();
 
-const envSchema = z.object({
-  NODE_ENV: z
-    .enum(['development', 'test', 'production'])
-    .default('development'),
-  PORT: z.coerce.number().int().positive().default(5000),
-  CLIENT_URL: z
-    .string()
-    .min(1)
-    .default(renderExternalUrl || 'http://localhost:5173'),
-  DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
-  SESSION_SECRET: z
-    .string()
-    .min(16, 'SESSION_SECRET must be at least 16 characters')
-    .default('dev-only-session-secret-change-in-prod'),
-  GOOGLE_CLIENT_ID: z.string().optional().default(''),
-  GOOGLE_CLIENT_SECRET: z.string().optional().default(''),
-  GOOGLE_CALLBACK_URL: z
-    .string()
-    .default(
-      renderExternalUrl
-        ? `${renderExternalUrl.replace(/\/+$/, '')}/api/auth/google/callback`
-        : 'http://localhost:5000/api/auth/google/callback',
-    ),
-  ADMIN_EMAILS: z.string().optional().default(''),
-  UPLOADS_DIR: z.string().optional().default(''),
-  GEMINI_API_KEY: z.string().optional().default(''),
-  GEMINI_MODEL: z.string().trim().min(1).default('gemini-3.5-flash-lite'),
-});
+const DEV_DEFAULT_SESSION_SECRET = 'dev-only-session-secret-change-in-prod';
+
+const envSchema = z
+  .object({
+    NODE_ENV: z
+      .enum(['development', 'test', 'production'])
+      .default('development'),
+    PORT: z.coerce.number().int().positive().default(5000),
+    CLIENT_URL: z
+      .string()
+      .min(1)
+      .default(renderExternalUrl || 'http://localhost:5173'),
+    DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
+    SESSION_SECRET: z
+      .string()
+      .min(16, 'SESSION_SECRET must be at least 16 characters')
+      .default(DEV_DEFAULT_SESSION_SECRET),
+    GOOGLE_CLIENT_ID: z.string().optional().default(''),
+    GOOGLE_CLIENT_SECRET: z.string().optional().default(''),
+    GOOGLE_CALLBACK_URL: z
+      .string()
+      .default(
+        renderExternalUrl
+          ? `${renderExternalUrl.replace(/\/+$/, '')}/api/auth/google/callback`
+          : 'http://localhost:5000/api/auth/google/callback',
+      ),
+    ADMIN_EMAILS: z.string().optional().default(''),
+    UPLOADS_DIR: z.string().optional().default(''),
+    GEMINI_API_KEY: z.string().optional().default(''),
+    GEMINI_MODEL: z.string().trim().min(1).default('gemini-3.5-flash-lite'),
+  })
+  .superRefine((val, ctx) => {
+    if (
+      val.NODE_ENV === 'production' &&
+      (val.SESSION_SECRET === DEV_DEFAULT_SESSION_SECRET ||
+        val.SESSION_SECRET.length < 32)
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['SESSION_SECRET'],
+        message:
+          'Production requires a unique SESSION_SECRET of at least 32 characters.',
+      });
+    }
+  });
 
 const parsed = envSchema.safeParse(process.env);
 

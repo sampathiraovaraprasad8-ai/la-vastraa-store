@@ -14,6 +14,20 @@ export interface ProductImage {
   sortOrder: number;
 }
 
+export interface SizeChartRow {
+  size: string;
+  bust: string;
+  waist: string;
+  hip: string;
+  length: string;
+}
+
+export interface SizeChartData {
+  unit: 'IN' | 'CM';
+  rows: SizeChartRow[];
+  note?: string;
+}
+
 export interface Product {
   id: string;
   title: string;
@@ -28,7 +42,13 @@ export interface Product {
   blouseDetails: string;
   colorName: string;
   colorHex: string;
+  garmentType?: 'saree' | 'salwar' | 'kurta' | 'lehenga' | 'fusion' | 'addon' | string;
+  subCategory?: string | null;
+  sizeChartJson?: SizeChartData | null;
   shaderPreset?: 'silk' | 'organza' | 'cotton' | string;
+  bodyTextureUrl?: string | null;
+  borderTextureUrl?: string | null;
+  palluTextureUrl?: string | null;
   occasionTags?: string[];
   priceInr: number;
   stockCount: number;

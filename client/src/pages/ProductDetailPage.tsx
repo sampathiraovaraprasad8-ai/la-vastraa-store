@@ -1,34 +1,28 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Box, Heart, Image as ImageIcon, MessageCircle } from 'lucide-react';
+import { Heart, MessageCircle, Ruler } from 'lucide-react';
 import { ProductCard } from '../components/product/ProductCard';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { trackEvent } from '../lib/analytics';
 import { apiFetch } from '../lib/api';
 import { formatInr } from '../lib/format';
+import {
+  convertSizeChartUnit,
+  GARMENT_CONFIG,
+  inferGarmentTypeFromProduct,
+} from '../lib/garments';
 import { Product } from '../types/store';
-
-const Saree3DViewer = lazy(() =>
-  import('../components/product/Saree3DViewer').then((m) => ({
-    default: m.Saree3DViewer,
-  })),
-);
-
-const WHATSAPP_INQUIRY_REASONS = [
-  'Bridal styling advice',
-  'Custom blouse sizing',
-  'Dispatch & availability',
-];
 
 interface ProductDetailResponse {
   product: Product;
   related: Product[];
 }
 
-const BLOUSE_OPTIONS = [
-  'Unstitched Blouse Piece',
-  'Custom Tailored Blouse (Complimentary)',
+const WHATSAPP_INQUIRY_REASONS = [
+  'Styling & festive advice',
+  'Custom tailoring & sizing',
+  'Dispatch & availability',
 ];
 
 export function ProductDetailPage() {
@@ -40,11 +34,12 @@ export function ProductDetailPage() {
   const [product, setProduct] = useState<Product | null>(null);
   const [related, setRelated] = useState<Product[]>([]);
   const [activeImageIdx, setActiveImageIdx] = useState(0);
-  const [mediaView, setMediaView] = useState<'gallery' | '3d'>('gallery');
+  const [showSizeChart, setShowSizeChart] = useState(false);
+  const [sizeChartUnit, setSizeChartUnit] = useState<'IN' | 'CM'>('IN');
   const [whatsappReason, setWhatsappReason] = useState(
     WHATSAPP_INQUIRY_REASONS[0],
   );
-  const [blouseOption, setBlouseOption] = useState(BLOUSE_OPTIONS[0]);
+  const [blouseOption, setBlouseOption] = useState('Standard');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -63,6 +58,11 @@ export function ProductDetailPage() {
         if (!active) return;
         setProduct(res.product);
         setRelated(res.related);
+        if (res.product.sizeChartJson?.unit) {
+          setSizeChartUnit(res.product.sizeChartJson.unit);
+        }
+        const typeKey = inferGarmentTypeFromProduct(res.product);
+        setBlouseOption(GARMENT_CONFIG[typeKey].storefrontOptions[0]);
         trackEvent({
           eventType: 'product_view',
           productId: res.product.id,
@@ -175,100 +175,53 @@ export function ProductDetailPage() {
           </Link>{' '}
           &nbsp;/&nbsp;{' '}
           <Link to="/collections" className="hover:text-maroon">
-            SAREES
+            SHOP
           </Link>{' '}
           &nbsp;/&nbsp; {product.title.toUpperCase()}
         </p>
 
         <div className="mt-8 grid grid-cols-1 gap-10 lg:grid-cols-[1.25fr_0.9fr] lg:gap-14">
-          {/* Asymmetric Studio Gallery + Modular 3D Drape Studio Toggle */}
+          {/* Asymmetric Studio Photo Gallery */}
           <div>
-            <div className="mb-3.5 flex items-center justify-between gap-2">
-              <div className="inline-flex border border-hairline bg-ivory p-0.5">
-                <button
-                  type="button"
-                  aria-pressed={mediaView === 'gallery'}
-                  onClick={() => setMediaView('gallery')}
-                  className={`inline-flex cursor-pointer items-center gap-1.5 px-3 py-1.5 text-[10px] font-semibold tracking-[0.14em] uppercase transition-colors ${
-                    mediaView === 'gallery'
-                      ? 'bg-maroon text-ivory'
-                      : 'text-ink hover:text-maroon'
-                  }`}
-                >
-                  <ImageIcon size={13} />
-                  Studio Photos
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={mediaView === '3d'}
-                  onClick={() => setMediaView('3d')}
-                  className={`inline-flex cursor-pointer items-center gap-1.5 px-3 py-1.5 text-[10px] font-semibold tracking-[0.14em] uppercase transition-colors ${
-                    mediaView === '3d'
-                      ? 'bg-maroon text-ivory'
-                      : 'text-ink hover:text-maroon'
-                  }`}
-                >
-                  <Box size={13} />
-                  3D Drape Studio
-                </button>
-              </div>
+            <div className="mb-3 flex items-center justify-end">
               <span className="text-[10px] tracking-[0.16em] text-muted uppercase">
-                {mediaView === 'gallery'
-                  ? `${String(activeImageIdx + 1).padStart(2, '0')} / ${String(images.length).padStart(2, '0')}`
-                  : `${(product.shaderPreset ?? 'silk').toUpperCase()} 3D`}
+                {String(activeImageIdx + 1).padStart(2, '0')} /{' '}
+                {String(images.length).padStart(2, '0')}
               </span>
             </div>
 
-            {mediaView === '3d' ? (
-              <Suspense
-                fallback={
-                  <div className="flex aspect-[500/580] items-center justify-center border border-hairline bg-beige-surface">
-                    <p className="vasanthi-eyebrow">PREPARING 3D DRAPE…</p>
-                  </div>
-                }
-              >
-                <Saree3DViewer
-                  productId={product.id}
-                  productTitle={product.title}
-                  colorHex={product.colorHex}
-                  textureUrl={primaryImage.url}
-                  shaderPreset={product.shaderPreset}
+            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-[2fr_1fr]">
+              <div className="aspect-[500/680] overflow-hidden bg-beige-surface">
+                <img
+                  key={primaryImage.id}
+                  src={primaryImage.url}
+                  alt={primaryImage.altText}
+                  fetchPriority="high"
+                  className="vasanthi-panel-enter size-full object-cover object-top"
                 />
-              </Suspense>
-            ) : (
-              <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-[2fr_1fr]">
-                <div className="aspect-[500/680] overflow-hidden bg-beige-surface">
-                  <img
-                    key={primaryImage.id}
-                    src={primaryImage.url}
-                    alt={primaryImage.altText}
-                    fetchPriority="high"
-                    className="vasanthi-panel-enter size-full object-cover object-top"
-                  />
-                </div>
-                {secondaryImages.length > 0 && (
-                  <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-1">
-                    {secondaryImages.slice(0, 2).map((img) => {
-                      const origIdx = images.findIndex((i) => i.id === img.id);
-                      return (
-                        <button
-                          key={img.id}
-                          type="button"
-                          onClick={() => setActiveImageIdx(origIdx)}
-                          className="aspect-[246/335] cursor-pointer overflow-hidden bg-beige-surface text-left transition-opacity hover:opacity-85"
-                        >
-                          <img
-                            src={img.url}
-                            alt={img.altText}
-                            className="size-full object-cover object-top"
-                          />
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
               </div>
-            )}
+              {secondaryImages.length > 0 && (
+                <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-1">
+                  {secondaryImages.slice(0, 2).map((img) => {
+                    const origIdx = images.findIndex((i) => i.id === img.id);
+                    return (
+                      <button
+                        key={img.id}
+                        type="button"
+                        onClick={() => setActiveImageIdx(origIdx)}
+                        className="aspect-[246/335] cursor-pointer overflow-hidden bg-beige-surface text-left transition-opacity hover:opacity-85"
+                      >
+                        <img
+                          src={img.url}
+                          alt={img.altText}
+                          className="size-full object-cover object-top"
+                        />
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           </div>
 
           {/* Product Details Column */}
@@ -323,13 +276,28 @@ export function ProductDetailPage() {
               )}
             </div>
 
-            {/* Blouse Option */}
+            {/* Dynamic Fit / Size Option + Size Chart */}
             <div className="mt-6">
-              <p className="text-[10px] font-semibold tracking-[0.16em] text-ink uppercase">
-                BLOUSE OPTION
-              </p>
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[10px] font-semibold tracking-[0.16em] text-ink uppercase">
+                  {GARMENT_CONFIG[inferGarmentTypeFromProduct(product)].optionHeading}
+                </p>
+                {product.sizeChartJson && product.sizeChartJson.rows.length > 0 && (
+                  <button
+                    type="button"
+                    aria-expanded={showSizeChart}
+                    onClick={() => setShowSizeChart((prev) => !prev)}
+                    className="inline-flex cursor-pointer items-center gap-1.5 text-[10px] font-semibold tracking-[0.14em] text-maroon uppercase underline underline-offset-4 hover:opacity-80"
+                  >
+                    <Ruler size={12} />
+                    {showSizeChart ? 'Hide Size Chart' : 'Size Chart'}
+                  </button>
+                )}
+              </div>
               <div className="mt-2.5 flex flex-wrap gap-2.5">
-                {BLOUSE_OPTIONS.map((opt) => (
+                {GARMENT_CONFIG[
+                  inferGarmentTypeFromProduct(product)
+                ].storefrontOptions.map((opt) => (
                   <button
                     key={opt}
                     type="button"
@@ -344,6 +312,90 @@ export function ProductDetailPage() {
                   </button>
                 ))}
               </div>
+
+              {showSizeChart &&
+                product.sizeChartJson &&
+                product.sizeChartJson.rows.length > 0 && (() => {
+                  const displayedChart = convertSizeChartUnit(
+                    product.sizeChartJson,
+                    sizeChartUnit,
+                  );
+                  const cols =
+                    GARMENT_CONFIG[inferGarmentTypeFromProduct(product)]
+                      .sizeColumns;
+                  return (
+                    <div className="mt-4 border border-hairline bg-white p-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline pb-2.5">
+                        <p className="text-[10px] font-semibold tracking-[0.16em] text-maroon uppercase">
+                          MEASUREMENT CHART ({displayedChart.unit})
+                        </p>
+                        <div className="inline-flex border border-hairline bg-ivory p-0.5">
+                          {(['IN', 'CM'] as const).map((unit) => (
+                            <button
+                              key={unit}
+                              type="button"
+                              onClick={() => setSizeChartUnit(unit)}
+                              className={`cursor-pointer px-2.5 py-0.5 text-[10px] font-semibold tracking-[0.12em] uppercase transition-colors ${
+                                sizeChartUnit === unit
+                                  ? 'bg-maroon text-ivory'
+                                  : 'text-ink hover:text-maroon'
+                              }`}
+                            >
+                              {unit}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                      <div className="mt-2 overflow-x-auto">
+                        <table className="w-full border-collapse text-left text-[12px]">
+                          <thead>
+                            <tr className="border-b border-hairline text-[10px] font-semibold tracking-[0.12em] text-muted uppercase">
+                              <th className="py-2 pr-3">{cols.sizeLabel}</th>
+                              <th className="px-3 py-2">
+                                {cols.bust} ({displayedChart.unit})
+                              </th>
+                              <th className="px-3 py-2">
+                                {cols.waist} ({displayedChart.unit})
+                              </th>
+                              <th className="px-3 py-2">
+                                {cols.hip} ({displayedChart.unit})
+                              </th>
+                              <th className="py-2 pl-3">
+                                {cols.length} ({displayedChart.unit})
+                              </th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-hairline/60 text-ink">
+                            {displayedChart.rows.map((row, idx) => (
+                              <tr key={`${row.size}-${idx}`}>
+                                <td className="py-2 pr-3 font-medium">
+                                  {row.size}
+                                </td>
+                                <td className="px-3 py-2">
+                                  {row.bust || '—'}
+                                </td>
+                                <td className="px-3 py-2">
+                                  {row.waist || '—'}
+                                </td>
+                                <td className="px-3 py-2">
+                                  {row.hip || '—'}
+                                </td>
+                                <td className="py-2 pl-3">
+                                  {row.length || '—'}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                      {displayedChart.note && (
+                        <p className="mt-2.5 text-[11px] text-muted">
+                          {displayedChart.note}
+                        </p>
+                      )}
+                    </div>
+                  );
+                })()}
             </div>
 
             {/* Stock Availability */}

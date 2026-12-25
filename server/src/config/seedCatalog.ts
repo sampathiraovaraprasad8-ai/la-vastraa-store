@@ -2,12 +2,60 @@ import type { PrismaClient } from '@prisma/client';
 
 const SEED_CATEGORIES = [
   {
+    name: 'Sarees & Drapes',
+    slug: 'sarees-drapes',
+    description:
+      'Silk, handloom cotton, party, pre-draped, pant-style, and traditional half-sarees.',
+    imageUrl: '/images/saree-maroon-kumud.png',
+    sortOrder: 1,
+  },
+  {
+    name: 'Salwar Kameez & Suit Sets',
+    slug: 'salwar-suit-sets',
+    description:
+      'Straight-cut, Anarkali, Patiala, Palazzo, Sharara, Gharara, Churidar, Pakistani suits & dress materials.',
+    imageUrl: '/images/saree-ivory-sitara.png',
+    sortOrder: 2,
+  },
+  {
+    name: 'Kurtas & Kurtis',
+    slug: 'kurtas-kurtis',
+    description:
+      'Straight, A-line, flared frock, short, asymmetric, kaftan, front-slit kurtas & co-ord sets.',
+    imageUrl: '/images/saree-rose-gulabi.png',
+    sortOrder: 3,
+  },
+  {
+    name: 'Lehengas & Skirts',
+    slug: 'lehengas-skirts',
+    description:
+      'Bridal zardozi lehengas, festive skirts, Chaniya Choli, crop top sets & ethnic maxi skirts.',
+    imageUrl: '/images/saree-emerald-madhavi.png',
+    sortOrder: 4,
+  },
+  {
+    name: 'Indo-Western & Fusion Wear',
+    slug: 'indo-western-fusion',
+    description:
+      'Ethnic evening gowns, cape sets, jacket & shrug sets, dhoti pant sets, jumpsuits & embroidered dresses.',
+    imageUrl: '/images/hero-couture-silhouette.jpg',
+    sortOrder: 5,
+  },
+  {
+    name: 'Blouses, Bottoms & Add-Ons',
+    slug: 'blouses-bottoms-addons',
+    description:
+      'Readymade bridal blouses, unstitched blouse pieces, palazzos, shararas, dupattas, stoles & shapewear.',
+    imageUrl: '/images/hero-couture-lotus-back.jpg',
+    sortOrder: 6,
+  },
+  {
     name: 'The Heirloom Edit',
     slug: 'heirloom-edit',
     description:
-      'Timeless handwoven pure silk sarees crafted to pass from one generation to the next.',
+      'Timeless handwoven pure silk weaves crafted to pass from one generation to the next.',
     imageUrl: '/images/saree-ivory-sitara.png',
-    sortOrder: 1,
+    sortOrder: 7,
   },
   {
     name: 'Silks of the South',
@@ -15,23 +63,23 @@ const SEED_CATEGORIES = [
     description:
       'Lustrous Kanjivaram and temple-border weaves rich with antique gold zari.',
     imageUrl: '/images/saree-emerald-madhavi.png',
-    sortOrder: 2,
+    sortOrder: 8,
   },
   {
     name: 'The Occasion Edit',
     slug: 'occasion-edit',
     description:
-      'Luminous drapes curated for weddings, festive evenings, and milestone celebrations.',
+      'Luminous couture silhouettes curated for weddings, festive evenings, and milestone celebrations.',
     imageUrl: '/images/saree-rose-gulabi.png',
-    sortOrder: 3,
+    sortOrder: 9,
   },
   {
     name: 'Kanjivaram Classics',
     slug: 'kanjivaram-classics',
     description:
-      'Traditional pure mulberry silk sarees woven with heritage korvai borders.',
+      'Traditional pure mulberry silk weaves finished with heritage korvai borders.',
     imageUrl: '/images/saree-maroon-kumud.png',
-    sortOrder: 4,
+    sortOrder: 10,
   },
 ];
 
@@ -65,7 +113,7 @@ const SEED_PRODUCTS = [
         sortOrder: 1,
       },
       {
-        url: '/frames/maroon-lotus-saree/gemini_generated_video_335af326-0120.jpg',
+        url: '/images/hero-couture-lotus-back.jpg',
         altText: 'Kumud Silk Saree lotus embroidery blouse back detail',
         sortOrder: 2,
       },
@@ -230,6 +278,25 @@ const SEED_PRODUCTS = [
     ],
   },
 ];
+
+export async function ensureCoreCategories(prisma: PrismaClient): Promise<void> {
+  const coreSlugs = new Set([
+    'sarees-drapes',
+    'salwar-suit-sets',
+    'kurtas-kurtis',
+    'lehengas-skirts',
+    'indo-western-fusion',
+    'blouses-bottoms-addons',
+  ]);
+  for (const cat of SEED_CATEGORIES) {
+    if (!coreSlugs.has(cat.slug)) continue;
+    await prisma.category.upsert({
+      where: { slug: cat.slug },
+      update: { sortOrder: cat.sortOrder },
+      create: cat,
+    });
+  }
+}
 
 export async function seedCatalogData(prisma: PrismaClient): Promise<void> {
   const categoryMap = new Map<string, string>();
