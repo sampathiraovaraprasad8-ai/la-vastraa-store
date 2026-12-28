@@ -6,7 +6,10 @@ import { prisma } from '../config/db.js';
 import { env } from '../config/env.js';
 import { requireAdmin } from '../middleware/auth.js';
 import { AppError } from '../middleware/errorHandler.js';
-import { uploadProductImages } from '../middleware/upload.js';
+import {
+  persistUploadedFiles,
+  uploadProductImages,
+} from '../middleware/upload.js';
 import { buildCopilotFactsBundle } from '../services/copilotQueries.js';
 import {
   analyzeSareePhotos,
@@ -89,7 +92,6 @@ adminAiRouter.post(
     }
 
     const hint = typeof req.body?.hint === 'string' ? req.body.hint.trim().slice(0, 300) : undefined;
-    const uploadedUrls = files.map((file) => `/uploads/${file.filename}`);
 
     try {
       const encodedImages = await Promise.all(
@@ -100,6 +102,7 @@ adminAiRouter.post(
       );
 
       const draft = await analyzeSareePhotos(encodedImages, hint);
+      const uploadedUrls = await persistUploadedFiles(files);
       res.json({ draft, uploadedUrls });
     } catch (err) {
       // Remove freshly uploaded files if AI analysis failed so uploads/ doesn't accumulate orphaned photos

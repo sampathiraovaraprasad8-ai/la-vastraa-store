@@ -8,10 +8,12 @@ import rateLimit from 'express-rate-limit';
 import session from 'express-session';
 import helmet from 'helmet';
 import passport from 'passport';
+import { prisma } from './config/db.js';
 import { env } from './config/env.js';
 import { configurePassport } from './config/passport.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { UPLOADS_DIR } from './middleware/upload.js';
+import { asyncHandler } from './utils/asyncHandler.js';
 import { accountRouter } from './routes/account.js';
 import { adminRouter } from './routes/admin.js';
 import { adminAiRouter } from './routes/adminAi.js';
@@ -87,8 +89,41 @@ export function createApp() {
   });
   app.use('/api', apiLimiter);
 
-  // Serve admin-uploaded images cleanly from single shared UPLOADS_DIR
-  app.use('/uploads', express.static(UPLOADS_DIR));
+  // Serve admin-uploaded images from fast disk cache, falling back to PostgreSQL MediaAsset
+  app.use(
+    '/uploads',
+    express.static(UPLOADS_DIR, { maxAge: '365d', immutable: true }),
+  );
+  app.get(
+    '/uploads/:filename',
+    asyncHandler(async (req, res) => {
+      const filename = String(req.params.filename ?? '');
+      if (!/^[a-zA-Z0-9._-]+$/.test(filename)) {
+        res.status(400).end();
+        return;
+      }
+
+      const asset = await prisma.mediaAsset.findUnique({
+        where: { filename },
+        select: { mimeType: true, data: true },
+      });
+      if (!asset) {
+        res.status(404).end();
+        return;
+      }
+
+      const buf = Buffer.from(asset.data);
+      // Warm disk cache cleanly in background for subsequent hits
+      fs.promises
+        .mkdir(UPLOADS_DIR, { recursive: true })
+        .then(() => fs.promises.writeFile(path.join(UPLOADS_DIR, filename), buf))
+        .catch(() => undefined);
+
+      res.setHeader('Content-Type', asset.mimeType);
+      res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+      res.send(buf);
+    }),
+  );
 
   // Core API routes
   app.use('/api/health', healthRouter);

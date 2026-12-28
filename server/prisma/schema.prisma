@@ -295,3 +295,13 @@ model AiProposal {
   @@index([status, createdAt])
   @@map("ai_proposals")
 }
+
+model MediaAsset {
+  id        String   @id @default(cuid())
+  filename  String   @unique @db.VarChar(180)
+  mimeType  String   @db.VarChar(80)
+  data      Bytes
+  createdAt DateTime @default(now())
+
+  @@map("media_assets")
+}

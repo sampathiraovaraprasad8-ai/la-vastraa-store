@@ -269,14 +269,14 @@ export function HeroShowcase() {
       />
 
       <div
-        className={`relative z-10 mx-auto flex max-w-[1440px] flex-col items-center px-4 pt-11 pb-12 transition-opacity duration-300 sm:px-8 md:pt-14 md:pb-14 ${
+        className={`relative z-10 mx-auto flex max-w-[1440px] flex-col items-center px-4 pt-8 pb-11 transition-opacity duration-300 sm:px-8 md:pt-10 md:pb-12 ${
           openingKey ? 'opacity-20' : 'opacity-100'
         }`}
       >
         {/* Dynamic Centered Editorial Headline & Details for Each Active Saree */}
         <div
           key={current.id}
-          className="vasanthi-panel-enter mx-auto max-w-[780px] text-center"
+          className="vasanthi-panel-enter mx-auto max-w-[840px] text-center"
         >
           <div className="flex flex-wrap items-center justify-center gap-2.5">
             <p className="vasanthi-eyebrow text-maroon">
@@ -289,15 +289,15 @@ export function HeroShowcase() {
             )}
           </div>
 
-          <h1 className="mt-3 font-serif text-[36px] font-normal leading-[1.06] tracking-[-0.01em] text-ink sm:text-[48px] md:text-[58px]">
+          <h1 className="mt-2.5 line-clamp-2 font-serif text-[28px] font-normal leading-[1.1] tracking-[-0.01em] text-ink sm:text-[38px] md:text-[46px]">
             {current.title}
           </h1>
 
-          <p className="mt-2 font-serif text-[20px] italic text-maroon sm:text-[23px]">
+          <p className="mt-1.5 font-serif text-[18px] italic text-maroon sm:text-[21px]">
             {current.fabric} &nbsp;·&nbsp; {formatInr(current.priceInr)}
           </p>
 
-          <p className="mx-auto mt-3 line-clamp-2 max-w-[540px] text-[13px] leading-relaxed text-muted md:text-[14px]">
+          <p className="mx-auto mt-2.5 line-clamp-2 max-w-[560px] text-[13px] leading-relaxed text-muted md:text-[14px]">
             {current.description}
           </p>
         </div>
@@ -319,7 +319,7 @@ export function HeroShowcase() {
               else spinPrev();
             }
           }}
-          className="relative mt-8 flex h-[340px] w-full items-start justify-center select-none sm:h-[390px] md:mt-10 md:h-[420px]"
+          className="relative mt-6 flex h-[340px] w-full items-start justify-center select-none sm:h-[385px] md:mt-8 md:h-[410px]"
         >
           {WHEEL_SLOT_OFFSETS.map((slotOffset) => {
             const slotStep = activeStep + slotOffset;

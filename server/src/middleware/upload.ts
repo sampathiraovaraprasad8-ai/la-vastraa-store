@@ -1,8 +1,10 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import multer from 'multer';
+import { prisma } from '../config/db.js';
 import { env } from '../config/env.js';
 import { AppError } from './errorHandler.js';
 
@@ -51,3 +53,24 @@ export const uploadProductImages = multer({
     cb(null, true);
   },
 });
+
+/**
+ * Persist uploaded images to PostgreSQL so they survive Render Free tier
+ * container restarts, sleep spin-downs, and redeployments.
+ */
+export async function persistUploadedFiles(
+  files: Express.Multer.File[],
+): Promise<string[]> {
+  await Promise.all(
+    files.map(async (file) => {
+      const bytes = await fsp.readFile(file.path);
+      const mimeType = file.mimetype || 'image/jpeg';
+      await prisma.mediaAsset.upsert({
+        where: { filename: file.filename },
+        update: { mimeType, data: bytes },
+        create: { filename: file.filename, mimeType, data: bytes },
+      });
+    }),
+  );
+  return files.map((file) => `/uploads/${file.filename}`);
+}

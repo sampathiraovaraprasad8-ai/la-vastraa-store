@@ -4,7 +4,10 @@ import { z } from 'zod';
 import { prisma } from '../config/db.js';
 import { requireAdmin } from '../middleware/auth.js';
 import { AppError } from '../middleware/errorHandler.js';
-import { uploadProductImages } from '../middleware/upload.js';
+import {
+  persistUploadedFiles,
+  uploadProductImages,
+} from '../middleware/upload.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 
 export const adminRouter = Router();
@@ -260,7 +263,7 @@ adminRouter.post(
       throw new AppError(400, 'Please select at least one image to upload.');
     }
 
-    const urls = files.map((file) => `/uploads/${file.filename}`);
+    const urls = await persistUploadedFiles(files);
     res.status(201).json({ urls });
   }),
 );
