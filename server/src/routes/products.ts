@@ -48,12 +48,21 @@ productsRouter.get(
     };
 
     if (query.search) {
-      where.OR = [
-        { title: { contains: query.search, mode: 'insensitive' } },
-        { description: { contains: query.search, mode: 'insensitive' } },
-        { fabric: { contains: query.search, mode: 'insensitive' } },
-        { colorName: { contains: query.search, mode: 'insensitive' } },
-      ];
+      const terms = query.search.trim().split(/\s+/).filter(Boolean).slice(0, 5);
+      if (terms.length > 0) {
+        where.AND = terms.map((term) => ({
+          OR: [
+            { title: { contains: term, mode: 'insensitive' } },
+            { subtitle: { contains: term, mode: 'insensitive' } },
+            { description: { contains: term, mode: 'insensitive' } },
+            { fabric: { contains: term, mode: 'insensitive' } },
+            { weave: { contains: term, mode: 'insensitive' } },
+            { colorName: { contains: term, mode: 'insensitive' } },
+            { subCategory: { contains: term, mode: 'insensitive' } },
+            { category: { is: { name: { contains: term, mode: 'insensitive' } } } },
+          ],
+        }));
+      }
     }
 
     if (query.category && query.category !== 'all') {

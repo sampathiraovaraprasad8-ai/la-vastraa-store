@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { SlidersHorizontal, X } from 'lucide-react';
 import { ProductCard } from '../components/product/ProductCard';
+import { ProductSearchBox } from '../components/product/ProductSearchBox';
 import { ScrollReveal } from '../components/ui/ScrollReveal';
 import { trackEvent } from '../lib/analytics';
 import { apiFetch } from '../lib/api';
@@ -145,11 +146,6 @@ export function CollectionsPage() {
   const clearFilters = () => {
     setSearchInput('');
     setSearchParams(new URLSearchParams());
-  };
-
-  const handleSearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    updateFilter({ search: searchInput.trim() || null });
   };
 
   const FilterPanel = (
@@ -400,28 +396,16 @@ export function CollectionsPage() {
                 </p>
 
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-                  <search>
-                    <form onSubmit={handleSearchSubmit} className="flex">
-                      <label htmlFor="catalog-search" className="sr-only">
-                        Search collection
-                      </label>
-                      <input
-                        id="catalog-search"
-                        name="search"
-                        type="search"
-                        value={searchInput}
-                        onChange={(e) => setSearchInput(e.target.value)}
-                        placeholder="Search sarees, kurtis, suits..."
-                        className="h-[42px] w-full border border-hairline bg-white px-3.5 text-[12px] text-ink placeholder:text-muted focus:border-maroon focus:outline-none sm:w-[240px]"
-                      />
-                      <button
-                        type="submit"
-                        className="h-[42px] cursor-pointer border border-l-0 border-hairline bg-ivory px-4 text-[10px] font-semibold tracking-[0.14em] text-maroon uppercase hover:bg-maroon hover:text-ivory"
-                      >
-                        Go
-                      </button>
-                    </form>
-                  </search>
+                  <ProductSearchBox
+                    inputId="catalog-search"
+                    value={searchInput}
+                    onChange={setSearchInput}
+                    onSubmitSearch={(q) => updateFilter({ search: q || null })}
+                    onClear={() => {
+                      if (search) updateFilter({ search: null });
+                    }}
+                    placeholder="Search sarees, kurtis, suits..."
+                  />
 
                   <select
                     aria-label="Sort sarees"

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
   Heart,
@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useCart } from '../../context/CartContext';
+import { ProductSearchBox } from '../product/ProductSearchBox';
 
 const NAV_LINKS = [
   { label: 'Home', to: '/' },
@@ -23,9 +24,12 @@ const NAV_LINKS = [
 export function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [navSearchQuery, setNavSearchQuery] = useState('');
   const { user } = useAuth();
   const { summary } = useCart();
   const location = useLocation();
+  const navigate = useNavigate();
 
   const drawerRef = useRef<HTMLDialogElement>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
@@ -142,11 +146,12 @@ export function Navbar() {
     return () => mq.removeEventListener('change', onChange);
   }, []);
 
-  // Close drawer when route changes
+  // Close drawer and search panel when route changes
   useEffect(() => {
     if (drawerRef.current?.open) {
       closeDrawer();
     }
+    setSearchOpen(false);
   }, [location.pathname, location.search, closeDrawer]);
 
   return (
@@ -251,20 +256,26 @@ export function Navbar() {
           >
             {NAV_LINKS.map((item) => {
               const active = isActiveLink(item.to);
-              const classes = `relative whitespace-nowrap py-1 text-[12px] font-medium tracking-[0.04em] transition-colors after:absolute after:inset-x-0 after:-bottom-0.5 after:h-px after:bg-gold after:transition-transform after:duration-300 after:origin-left ${
+              const classes = `la-nav-link whitespace-nowrap py-1.5 text-[12px] font-medium tracking-[0.04em] transition-colors duration-200 ${
                 active
-                  ? 'text-maroon after:scale-x-100'
-                  : 'text-ink hover:text-maroon after:scale-x-0 hover:after:scale-x-100'
+                  ? 'text-maroon'
+                  : 'text-ink hover:text-maroon'
               }`;
 
               return item.to.startsWith('/#') ? (
-                <a key={item.label} href={item.to.slice(1)} className={classes}>
+                <a
+                  key={item.label}
+                  href={item.to.slice(1)}
+                  data-active={active ? 'true' : 'false'}
+                  className={classes}
+                >
                   {item.label}
                 </a>
               ) : (
                 <Link
                   key={item.label}
                   to={item.to}
+                  data-active={active ? 'true' : 'false'}
                   aria-current={active ? 'page' : undefined}
                   className={classes}
                 >
@@ -285,13 +296,27 @@ export function Navbar() {
                 <span>Admin</span>
               </Link>
             )}
-            <Link
-              to="/collections"
-              aria-label="Search sarees"
-              className="inline-flex size-8 items-center justify-center rounded-full transition-all duration-200 hover:bg-beige-surface/70 active:scale-90"
+            <button
+              type="button"
+              aria-label={searchOpen ? 'Close catalog search' : 'Search catalog'}
+              aria-expanded={searchOpen}
+              aria-controls="navbar-search-panel"
+              onClick={() => {
+                if (drawerRef.current?.open) closeDrawer();
+                setSearchOpen((prev) => !prev);
+              }}
+              className={`inline-flex size-8 cursor-pointer items-center justify-center rounded-full transition-all duration-200 active:scale-90 ${
+                searchOpen
+                  ? 'bg-maroon text-ivory'
+                  : 'hover:bg-beige-surface/70'
+              }`}
             >
-              <Search size={18} strokeWidth={1.5} />
-            </Link>
+              {searchOpen ? (
+                <X size={17} strokeWidth={1.6} />
+              ) : (
+                <Search size={18} strokeWidth={1.5} />
+              )}
+            </button>
             <Link
               to={user ? '/account?tab=wishlist' : '/sign-in?next=/account'}
               aria-label="Wishlist"
@@ -328,6 +353,34 @@ export function Navbar() {
             </Link>
           </div>
         </div>
+
+        {/* Expandable Live Database Search Bar */}
+        {searchOpen && (
+          <div
+            id="navbar-search-panel"
+            className="la-search-slide border-t border-hairline/80 bg-ivory-soft/95 px-4 py-3.5 backdrop-blur-md sm:px-6 lg:px-[64px]"
+          >
+            <div className="mx-auto max-w-[680px]">
+              <ProductSearchBox
+                variant="navbar"
+                autoFocus
+                value={navSearchQuery}
+                onChange={setNavSearchQuery}
+                onSelectProduct={() => {
+                  setSearchOpen(false);
+                }}
+                onSubmitSearch={(query) => {
+                  setSearchOpen(false);
+                  navigate(
+                    query
+                      ? `/collections?search=${encodeURIComponent(query)}`
+                      : '/collections',
+                  );
+                }}
+              />
+            </div>
+          </div>
+        )}
       </header>
 
       {/* Top-Layer Swipeable Animated Mobile Navigation Drawer */}
